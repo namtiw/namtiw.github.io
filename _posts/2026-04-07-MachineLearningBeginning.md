@@ -15,7 +15,7 @@ Traditional computer programming involves encoding real world problems into deci
 flowchart LR
   subgraph TP["Traditional programming: encoding human expertise"]
     direction LR
-    E["Human expertise"] --> RW["Hand-coded rules<br/>every situation anticipated,<br/>each rule coded, debugged, refined"] --> P1["Program"]
+    E["Human expertise"] --> RW["Hand-coded rules<br/>anticipating every possibility,<br/>each rule coded, debugged, refined"] --> P1["Program"]
     IN1([Input]) --> P1 --> OUT1([Output])
   end
 </pre>
@@ -24,7 +24,7 @@ flowchart LR
 flowchart LR
   subgraph ML["Machine learning: learning from data"]
     direction LR
-    EX["Labelled examples"] --> LA["Learning algorithm<br/>predict, compare,<br/>adjust on error"] --> W["Learned parameters"]
+    EX["Labelled examples"] --> LA["Learning algorithm<br/>predict, compare,<br/>adjust on error"] --> W["Learned parameters (weightj)"]
     IN2([Unseen input]) --> W --> OUT2([Output])
   end
 </pre>
@@ -45,11 +45,11 @@ The Perceptron, introduced by Frank Rosenblatt in 1958[^rosenblatt], is a binary
 <div class="collapsiblecontainer">
 <div class="collapsibleheader"><span>+ </span>Historical context: from hand-coded rules to learned weights</div>
 <div class="collapsiblecontent" markdown="1">
-The perceptron was not the first mathematical model of a neuron. Warren McCulloch and Walter Pitts published one in 1943, but their neurons had fixed, hand-set connections; it was a theory of computation, not of learning. Rosenblatt's contribution at Cornell Aeronautical Laboratory was a working system that acquired its parameters from labelled examples[^brenndoerfer].
+The perceptron was not the first mathematical model of a neuron. Warren McCulloch and Walter Pitts published one in 1943, but their neurons had fixed, hand-set connections. Rosenblatt's contribution at Cornell Aeronautical Laboratory was a working system that acquired its parameters from labelled examples[^brenndoerfer].
 
-The urgency and funding came from the Cold War[^coldwar]. Military agencies wanted machines that could pick out aircraft or tanks in aerial photographs without teams of human analysts, and a pattern recognizer that adapts from examples promised exactly that. The contrast with the programming practice of the day was stark: an optical character recognizer, for instance, was built from hand-crafted rules about the loops and strokes of each letter, every rule individually coded, debugged, and refined. The perceptron replaced rule writing with data curation: instead of coding the rules, an engineer supplies labelled examples and lets the algorithm assign the feature weights. It also gave the field its first formal learning guarantee, the convergence theorem above.
+The urgency and funding came from the Cold War[^coldwar]. Military agencies wanted machines that could pick out aircraft or tanks in aerial photographs without teams of human analysts, and a pattern recognizer that adapts from examples promised exactly that. The contrast with the programming practice of the day was stark: an optical character recognizer, for instance, was built from hand-crafted rules about the loops and strokes of each letter. The perceptron replaced rule writing with data curation: instead of coding the rules, an engineer supplies labelled examples and lets the algorithm assign the feature weights. 
 
-The design borrowed loosely from biology: a neuron collects signals through its dendrites and fires down its axon once the combined stimulation crosses a threshold. The weighted sum and the step function mirror this behaviour exactly.
+The design borrowed loosely from biology: a neuron collects signals through its dendrites and fires down its axon once the combined stimulation crosses a threshold. The weighted sum and the step function are analogous.
 </div>
 </div>
 
@@ -70,7 +70,7 @@ This gives us our objective: given a set of points in 2D space, learn the parame
 
 The variable names are chosen intentionally to tie into ML naming conventions.
 
-#### The architecture
+### The architecture
 
 The original [photoperceptron](https://com-cog-book.github.io/com-cog-book/features/perceptron.html) developed by Rosenblatt drew interesting inspirations from biology; this post covers a slight variation that is today most widely recognised as the Perceptron.
 
@@ -105,7 +105,7 @@ For *Hamlet*, where no wedding closes the play and the protagonist dies, the inp
 $$z = 0.8 \cdot 0 + (-0.9) \cdot 1 + 0.2 = -0.7 < 0 \implies y' = 0 \text{ (not comedy)}$$
 
 The wedding feature carries a positive weight and pushes the weighted sum over the threshold, while the death feature carries a negative weight and holds it under. Flipping the sign of either weight would cause the same inputs to produce wrong classifications: for a given input, the network's decision depends entirely on the values of $w_1$, $w_2$, $b$, and the threshold.
-#### Learning algorithm
+### Learning algorithm
 
 Generalizing over the dataset, for the $i$-th point $(x_{1i}, x_{2i})$, $y_i$ is the true label from the dataset and $y'_i$ is the network output:
 
@@ -124,23 +124,15 @@ The difference between the network output (prediction) and the true value, $y_i 
 
 $$w_j \leftarrow w_j + \eta \, (y_i - y'_i) \, x_{ji} \qquad b \leftarrow b + \eta \, (y_i - y'_i) \tag{5}$$
 
-The scaling factor $\eta$ controls the effect each wrong classification has on the parameter update. This is known as the learning rate, since increasing it means the program takes faster steps towards the right answers in the dataset. Eventually, after applying similar nudges for enough datapoints, the parameters converge to stable values that correctly classify the dataset. One adjustment step in this iterative process is illustrated in the following figure.
+The scaling factor $\eta$ controls the effect each wrong classification has on the parameter update. This is known as the learning rate, since increasing it means the program takes faster steps towards the right answers in the dataset. Eventually, after applying similar nudges for enough datapoints, the parameters converge to stable values that correctly classify the dataset.
 
-<pre class="mermaid">
-flowchart TD
-  DS[("Dataset")] -- "next point<br/>(x₁ᵢ, x₂ᵢ), yᵢ" --> N["Network<br/>w₁, w₂, b"]
-  N -- "y′ᵢ" --> C["Compare<br/>error = yᵢ − y′ᵢ"]
-  C -- "scale by η" --> U["Adjust w₁, w₂, b<br/>eq. (5)"]
-  U -. "repeat for each point" .-> DS
-</pre>
-
-##### Learning visualized
+#### Learning visualized
 
 The mathematical operations in the above pass through the network are succinctly represented by matrix multiplications (ideal for hardware acceleration when running this code, more on this later). Collecting the weights into a matrix $W$ and the inputs into a vector $\mathbf{x}$, equation (2) becomes:
 
 $$y' = f(W\mathbf{x} + b), \qquad W = \begin{bmatrix} w_1 & w_2 \end{bmatrix}, \quad \mathbf{x} = \begin{bmatrix} x_1 \\ x_2 \end{bmatrix} \tag{6}$$
 
-For a single perceptron, $W$ has one row. Each additional neuron in a layer adds a row, and the same matrix product computes every neuron's weighted sum at once.
+For a single perceptron, $W$ has one row. Each additional neuron in a layer adds a row, and the matrix product computes every neuron's weighted sum at once.
 
 Translating from English to Python gives us the following. We start with a dataset of two gaussian blobs in a 2D feature space, which stand in for our two classes of plays.
 
@@ -148,7 +140,7 @@ Translating from English to Python gives us the following. We start with a datas
 import jax
 import jax.numpy as jnp
 
-# two gaussian blobs in 2D feature space, labelled 0 and 1, shuffled
+# two gaussian blobs in 2D feature space, labelled 0 and 1
 def make_dataset(key, n_per_class=1000):
   k0, k1, kshuffle = jax.random.split(key, 3)
   # centres at +/-3 keep the blobs linearly separable even at 1000 points per class
@@ -191,7 +183,7 @@ def update_weights(w, b, xi, error, lr):
   return w, b
 ```
 
-Each iteration of the training loop takes a dataset input value, passes it through the network, and then compares the result to the expected output. The difference dictates the adjustment in network parameters. Thus, with each step the network's decision boundary is nudged towards the correct final state. One full pass through every example in the dataset is called an epoch; the convergence theorem guarantees a solution after finitely many epochs on separable data, so a single epoch is often not enough.
+Each iteration of the training loop takes a dataset input value, passes it through the network, and then compares the result to the expected output. The difference dictates the adjustment in network parameters. Thus, with each step the network's decision boundary is nudged towards the correct final state. One full pass through every example in the dataset is called an epoch; the convergence theorem guarantees a solution after finite number of epochs on separable data, so a single epoch is often not enough.
 
 ```python
 # a single learning step for one example: forward pass, error, update
@@ -244,14 +236,14 @@ The form of equation (2) means this network can only capture (learn to represent
 
 Non-linearity in the network's representation is necessary to solve richer problems with it. In other words, real world problems often have a large number of features (think a higher dimensional feature space, instead of 2D) that affect the output, so the mathematical relation is a higher order function. A (surprisingly) straightforward avenue is adding more than one layer of the above matrix multiplications to the network.
 
-### Multilayer perceptrons
+## Multilayer perceptrons
 
 There are two levers to pull: adding more layers to the network and increasing the number of neurons per layer.
 
 <div class="collapsiblecontainer">
 <div class="collapsibleheader"><span>+ </span>What is a neuron?</div>
 <div class="collapsiblecontent" markdown="1">
-A neuron (also called a unit or node) is the smallest building block of a network: it computes a weighted sum of its inputs, adds a bias, and applies an activation function, the same computation we saw in equation (2). A layer is a set of neurons that read the same inputs; in the matrix form of equation (6), each neuron is one row of $W$. The name is a loose biological metaphor and carries no further meaning here.
+A neuron (also called a unit or node) is the smallest building block of a network: it computes a weighted sum of its inputs, adds a bias, and applies an activation function, as in equation (2). A layer is a set of neurons that read the same inputs; in the matrix form of equation (6), each neuron is one row of $W$. The name is a loose biological metaphor and carries no further meaning here.
 </div>
 </div>
 
@@ -280,13 +272,13 @@ flowchart LR
   linkStyle 19 stroke:#F59E0B,stroke-width:3px
 </pre>
 
-The $w_i$ are parameters of the model; every arrow in the figure above carries one. As seen above, these control the contribution of a feature to the weighted sum, hence they are known as the weights of a model. The decision tree branching is controlled by the bias ($b$) and activation (step function) terms of a neuron. For instance, suppose that in the network above, neuron 3 in layer 2 should activate whenever neuron 4 in layer 1 is active. Training will assign a large weight to the link between them, labelled $w_{43}$ and highlighted in the figure, so that neuron 4's output dominates neuron 3's weighted sum and reliably pushes it over the activation threshold. For an individual neuron, its affinity to activate is controlled by the bias term and activation: a higher bias implies a higher weighted sum, and a lower activation threshold implies a lower value of the sum activates the neuron.
+The $w_i$ are parameters of the model; every arrow in the figure above carries one. As seen above, these control the contribution of a feature to the weighted sum, hence they are known as the weights of a model. The decision tree branching is controlled by the bias ($b$) and activation (step function) terms of a neuron. For instance, suppose that in the network above, neuron 3 in layer 2 should activate whenever neuron 4 in layer 1 is active. Training will assign a large weight to the link between them, labelled $w_{43}$ (highlighted), so that neuron 4's output dominates neuron 3's weighted sum and reliably pushes it over the activation threshold. For an individual neuron, its affinity to activate is controlled by the bias term and activation: a higher bias implies a higher weighted sum, and a lower activation threshold implies a lower value of the sum activates the neuron.
 
 <!-- TODO: backpropagation: rosenblatt to backprop took many years actually -->
 <!-- TODO: backpropagation: take simple equations chained and show how derivatives can be composed -->
 <!-- TODO: how adding layers helps add more decision boundaries, theoretically exponential growth as compared to polynomial on neurons in the same layer -->
 
-Two notable aspects of the learning algorithm are the measure of the error in its output and the incremental corrections to reduce this error. The error in ML papers is often referred to as the Loss. The raw difference $y - y'$ served the perceptron's update rule, but it makes a poor loss for deeper networks. A signed difference rewards overshooting in the negative direction, and taking its absolute value instead leaves a kink at zero where the derivative is undefined. Squaring the difference fixes both problems: the loss is positive for any mistake, smooth and differentiable everywhere, and its gradient grows with the size of the error, so badly wrong predictions produce large corrections while nearly correct ones barely move the weights[^goodfellow]. This gives the mean squared error, along with its square root, the root mean squared error. The differentiability is what deeper networks need, since they are trained by following gradients of the loss through every layer. Mathematically, the relation between input and output is represented by a complex higher order function. Unlike the linear case, each neuron (weight term) in a layer contributes to the loss differently. In order to correctly update each weight according to its effect on the loss, backpropagation is used. Think of the loss as a curve: for any given point on the curve, the direction of a minimum can be deduced using the slope of the tangent (gradient) at that point.
+Two notable aspects of the learning algorithm are the measure of the error in its output and the incremental corrections to reduce this error. The error in ML papers is often referred to as the Loss. The simple difference $y - y'$ worked for the perceptron's update rule, but it makes a poor loss for deeper networks. A signed difference rewards overshooting in the negative direction whereas, taking its absolute value instead leaves a kink at zero where the derivative is undefined. A smooth loss curve is necessary since gradients at a point dictate updates in which direction will progress towards a minima. Taking a square of the difference fixes both problems: the loss is positive for any mistake, smooth and differentiable everywhere, and its gradient grows with the size of the error, so badly wrong predictions produce large corrections while nearly correct ones barely move the weights[^goodfellow]. This is the mean squared error. The differentiability is what deeper networks need, since they are trained by following gradients of the loss through every layer. Mathematically, the relation between input and output is represented by a complex higher order function. Unlike the linear case, each neuron (weight term) in a layer contributes to the loss differently. In order to correctly update each weight according to its effect on the loss, backpropagation is used. Think of the loss as a curve: for any given point on the curve, the direction of a minimum can be deduced using the slope of the tangent (gradient) at that point.
 
 <figure>
 <img src="/assets/img/loss-gradient.svg" alt="Squared error loss curve with tangents at two points; the gradient is negative left of the minimum and positive right of it, and arrows point toward the minimum where the gradient is zero">
@@ -295,18 +287,20 @@ Two notable aspects of the learning algorithm are the measure of the error in it
 
 Hence, the partial derivative of the loss with respect to each weight gives the gradient at a point with respect to that weight, exactly what is needed here to update the weight. The weights in layers deeper into the network can be similarly derived using partial derivatives of the loss. Since the derivatives with respect to the weights of the following layer are already known, the chain rule can be used to avoid recalculations. Hence, the process of moving backwards in the network and calculating partial derivatives at each step using derivatives from a later step is known as backpropagation. The gradients can then be scaled and used to update the weights of the network during training. Andrej Karpathy's Zero to Hero series[^karpathy] is a great resource to understand this concept, as he manually shows the forward pass to get the loss and then the backward pass to propagate the gradients through a network.
 
-#### JAX
+## JAX
 [JAX](https://docs.jax.dev/en/latest/) is a Python framework which makes developing new network architectures and training them easier by abstracting away tedious parts like handrolling gradient calculations at each layer and weight updates.
+
+<!-- TODO: maybe uncomment
 <div class="collapsiblecontainer">
 <div class="collapsibleheader"><span>+ </span>Why JAX over PyTorch?</div>
 <div class="collapsiblecontent" markdown="1">
 Both frameworks take care of the two genuinely tedious parts of deep learning, computing gradients automatically and running array math on accelerators. The difference lies in how much they manage for you. PyTorch wraps layers, parameter state, and training utilities into `nn.Module` objects that track everything behind the scenes. Working in JAX feels closer to working in NumPy. Parameters are ordinary data structures that you create and pass around yourself, and a model is a plain function that maps parameters and inputs to outputs. Since the goal of this exercise is to see every moving part, that explicitness is a feature rather than a burden, and it leaves room for more control once the networks get complicated. It also means there are fewer places for surprising behavior to hide. Pitfalls like the `keepdims` dilemma in reduction operations do not disappear, but they live in code you wrote and can inspect, instead of surfacing as silent training bugs somewhere inside a framework module.
 </div>
 </div>
+-->
+### Implementation and Training
 
-#### Implementation and Training
-
-The single perceptron grows into a multilayer network with surprisingly little new code. First we need a dataset that defeats a straight line; two interleaved half moons are the classic choice.
+The single perceptron grows into a multilayer network with surprisingly little new code. First we need a dataset that is not linearly separable.
 
 ```python
 # two interleaved half circles, a dataset no straight line can separate
@@ -323,7 +317,7 @@ def make_moons(key, n_per_class=500, noise=0.1):
   return x[indices], y[indices]
 ```
 
-Two changes turn the perceptron into a multilayer network. The step function gives way to smooth activations so that gradients can flow through every layer, and the single $(w, b)$ pair grows into a list of them, one per layer. The forward pass stacks the same `layer()` function we wrote for the perceptron.
+Two changes to the single layer perceptron network; the step function gives way to smooth activations so that gradients can flow through every layer, and the single $(w, b)$ pair grows into a list of them, one per layer. The forward pass stacks the same `layer()` function we wrote for the perceptron.
 
 ```python
 # smooth activations replace the step function so gradients can flow through them
@@ -352,7 +346,7 @@ def mlp(params, x):
   return sigmoid(layer(params[-1]['w'], params[-1]['b'], h)).squeeze()
 ```
 
-The loss is the averaged squared error discussed above, written as a pure function of the parameters. That purity is what lets `jax.grad` differentiate it: the returned function computes the partial derivative of the loss with respect to every weight and bias in the network, backpropagation without writing a single derivative by hand. JAX calls the nested list of parameter dictionaries a pytree, and `jax.tree.map` applies the same update rule to every leaf in it at once.
+Using the mean squared error for loss, written as a pure function of the parameters. That purity is what lets `jax.grad` differentiate it: the returned function computes the partial derivative of the loss with respect to every weight and bias in the network. JAX calls the nested list of parameter dictionaries a pytree, and `jax.tree.map` applies the same update rule to every leaf in it at once.
 
 ```python
 # squared error averaged over the dataset: smooth and differentiable everywhere,
@@ -384,10 +378,10 @@ accuracy = ((mlp(params, x_moons) > 0.5) == y_moons).mean()  # 0.999
 
 <figure>
 <img src="/assets/img/mlp-training.gif" alt="Animation of MLP training on the two moons dataset: the decision boundary starts as a rough diagonal and gradually bends into a curve that wraps around both half moons">
-<figcaption>The decision boundary bending around the moons as training progresses, a curve no single perceptron could draw.</figcaption>
+<figcaption>The decision boundary bending around the moons as training progresses; A single layer Perceptron is incapable of this task.</figcaption>
 </figure>
 
-### 
+## Key Takeaways 
 
 Given enough data and a capable model architecture, interesting emergent properties are observed from the training process: without explicit mention of two classes or a classification problem, the network trains to fit the dataset and becomes capable of classifying unseen inputs correctly (assuming the unseen input follows the same patterns). Some key takeaways from the exercise here are:
 - The number of features, the size of a network, and its architecture (how layers are structured and connected) dictate the nature of problems that it will be able to learn to solve with respectable accuracy.

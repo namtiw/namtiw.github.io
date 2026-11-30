@@ -15,19 +15,20 @@ The [previous post]({% post_url 2026-05-02-attention %}) introduced self-attenti
 
 Both encoder and decoder are built from the same two sublayers, self-attention followed by a multilayer perceptron. The decoder has an additional cross-attention sublayer which attends over the encoder's output. Modern networks stack several such encoder and decoder layers (6 in the paper). The paper also introduces the following additions to the self-attention layer to improve overall model performance:
 
+<!--TODO: add image from the paper here-->
 ### 1. Residual connections, layer normalization and Scaled dot product attention
 
 Deep neural networks (a high number of hidden layers) are prone to the exploding/vanishing gradient problem.
 
 $$\text{output} = \text{LayerNorm}\left(x + \text{Sublayer}(x)\right)$$
 
-Residual connections, $x +$ term[^resnet], adding the input back to the output allows the model to use gradients from deeper in the stack to apply meaningful updates during gradient descent. Layer normalization[^layernorm] transform the output of a layer such that its mean is 0 and variance 1. Scaling numbers into this range keeps the activation function, softmax in this case, out of the regions with really low gradient values.
+Residual connections, the $x  + $ term[^resnet], the operation of adding the input back to the output allows the model to use gradients from deeper in the stack to apply meaningful updates during gradient descent. Layer normalization[^layernorm] transform the output of a layer such that its mean is 0 and variance 1. Scaling numbers into this range keeps the activation function, softmax in this case, out of the regions with really low gradient values.
 
 
 <div class="collapsiblecontainer">
 <div class="collapsibleheader"><span>+ </span>Post-norm and pre-norm</div>
 <div class="collapsiblecontent" markdown="1">
-The formula above applies the normalization after the residual addition, referred to as post-norm. $x + \text{Sublayer}(\text{LayerNorm}(x))$, pre-norm, adding the residual input to normalized output of a layer. Post norm produces disproportionately large gradients during initialization [^xiong]. The Transformer paper uses a learning rate warmup schedule during training to combat this issue. The implementation later in this post uses pre-norm which does not have this limitation.
+The formula above applies the normalization after the residual addition, referred to as post-norm. $x + \text{Sublayer}(\text{LayerNorm}(x))$, pre-norm, is adding the residual input to normalized output of a layer. Post norm produces disproportionately large gradients during initialization [^xiong]. The Transformer paper uses a learning rate warmup schedule during training to combat this issue. The implementation later in this post uses pre-norm which does not have this limitation.
 </div>
 </div>
 
@@ -42,7 +43,7 @@ $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\righ
  Multi-head attention runs $h$ copies of the mechanism in parallel, each with its own query, key and value projection, and concatenates their outputs. This gives the model more independent representation spaces to allow capturing more context from the input. Intuitively, a sentence consists of multiple relevant contexts to convey full meaning. For instance, resolving a pronoun, tracking which noun a verb agrees with, and finding the object of a preposition are separate lookups.
 
 <!-- TODO:  decide which diagram is better -->
-Each of those N layers is the same shape: two sublayers, each preceded by a LayerNorm and wrapped in a residual connection.
+Each copy has the same shape: two sublayers, each preceded by a LayerNorm and wrapped in a residual connection.
 
 <figure>
     <pre class="mermaid">
@@ -132,7 +133,7 @@ flowchart TB
 
 ### 3. Masked self-attention
 
-Self-attention as built so far tokens at every position attend to every other position. This is wrong for the sentence generation use case. A language model generates one token at a time, each conditioned on the tokens before it. If during training position $i$ attends to position $i+1$, the model learns to read the answer off its own input, which will be unavailable when generating using unseen input contexts. In the the grid representation of the Attention scores, lower triangle is set to zero (masked) so $i^{th}$ token does not have any influence on the representations captured for tokens $i_{1}$ to $i_{i-1}$. The mask is applied before the softmax, with the masked entries set to $-\infty$.
+In the Self-attention primitive, as built so far, tokens at every position attend to every other position. This is wrong for the sentence generation use case. A language model generates one token at a time, each conditioned on the tokens before it. If during training position $i$ attends to position $i+1$, the model learns to read the answer off its own input, which will be unavailable when generating using unseen input contexts. In the the grid representation of the Attention scores, lower triangle is set to zero (masked) so $i^{th}$ token does not have any influence on the representations captured for tokens $i_{1}$ to $i_{i-1}$. The mask is applied before the softmax, with the masked entries set to $-\infty$.
 
 <!--TODO: fix diagram lower triangle must be zero -->
 <figure markdown="1">
@@ -157,12 +158,12 @@ s_{41} & s_{42} & s_{43} & s_{44}
 }_{\text{attention weights, rows sum to 1}}
 $$
 
-<figcaption>The mask is applied to the scores. Each row of the result is a probability distribution, over a shorter prefix</figcaption>
+<figcaption>The mask is applied to the scores. Each row of the result is a probability distribution over a shorter prefix</figcaption>
 </figure>
 
 ### 4. Positional encoding
 
-Sequentially processing input tokens allowed RNNs to capture ordered nature of language syntax. Attention on the other hand is reads everything at once, and the mechanism is permutation invariant: shuffling the rows of the input causes the rows of the output to shuffle identically, with the same values ($QK^T$), so "dog bites man" and "man bites dog" would produce the same set of representations.
+Sequentially processing input tokens allowed RNNs to capture ordered nature of language syntax. Attention on the other hand reads everything at once, and the mechanism is permutation invariant: shuffling the rows of the input causes the rows of the output to shuffle identically, with the same values ($QK^T$), so `dog bites man` and `man bites dog` would produce the same set of representations.
 
 The paper adds positional embeddings to the input of the network. Using sinusoids allows the model to capture relative distances between tokens alongside the semantic relationships.
 
@@ -221,7 +222,7 @@ It is also where most of the parameters are. In one layer, four attention projec
 
 ## Decoder-only transformers
 
-The encoder-decoder split makes sense for translation, where there are two distinct sequences: a source sentence to read and a target sentence to write. For autoregressive generation, continuing a sequence one token at a time, there is only one sequence, so the encoder and the cross-attention in the decoder that reads from it are redundant. Dropping both leaves a stack of blocks containing masked self-attention and a feed-forward network. That is the decoder-only transformer, the architecture behind GPT[^radford2018] [^radford2019] and essentially every large language model since.
+The encoder-decoder split makes sense for translation, where there are two distinct sequences: a source sentence to read and a target sentence to write. For autoregressive generation, continuing a sequence one token at a time, there is only one sequence, so the encoder and the cross-attention in the decoder that reads from it are redundant. Dropping both leaves a stack of blocks containing masked self-attention and a feed-forward network. This architecture is the decoder-only transformer networ. Its used in GPT[^radford2018] [^radford2019] and essentially every large language model since.
 
 <figure>
 <pre class="mermaid">
@@ -254,14 +255,14 @@ flowchart TB
 </figure>
 
 
-As alluded to above for the autregressive task, **The training objective** is next-token prediction: given a sequence, predict the token that follows at every position at once. The causal mask allows processing multiple input tokens in one forward pass of the network. The next-token prediction objective generalizes across code generation, language translation and arithmetic given enough training examples for each type of task. Predicting the next token well enough, over a large enough corpus, requires learning whatever structure the corpus contains. In order to use this model as a chatbot/assistant, **Post-training**, the trained base model undergoes supervised fine-tuning on curated examples, reinforcement learning from feedback, and a, a system prompt, which is simply tokens prepended to the contextthat nudges the model towards a desired output. ChatGPT and Gemini are base models plus these layers and additional training.
+As alluded to above for the autregressive task, The **training** objective is next-token prediction: given a sequence, predict the token that follows at every position at once. The causal mask allows processing multiple input tokens in one forward pass of the network. The next-token prediction objective generalizes across code generation, language translation and arithmetic given enough training examples for each type of task. Predicting the next token well enough, over a large enough corpus, requires learning whatever structure the corpus contains. In order to use this model as a chatbot/assistant, **Post-training**, the trained base model undergoes supervised fine-tuning on curated examples, reinforcement learning from feedback, and a, a system prompt, which is simply tokens prepended to the contextthat nudges the model towards a desired output. ChatGPT and Gemini are examples of these base LLMs plus additional layers and post-training.
 
 <div class="collapsiblecontainer">
 <div class="collapsibleheader"><span>+ </span>Reasoning models, and what a "high effort" setting on a chatbot (likely) does?</div>
 <div class="collapsiblecontent" markdown="1">
 A base model trained only on next-token prediction imitates its training corpus. In order to improve a model's reasoning capabilities and getting it to solve complex problems reliably takes a second training stage, reinforcement learning[^deepseekr1]. The model is given a problem, allowed to sample a complete response from its own output distribution, the response is scored and model weights updated such that desired behaviour lead to higher scores and become more likely. The score comes either from a reward model trained on human preference comparisons between pairs of responses[^ouyang], or, for domains where correctness can be checked mechanically, from the check itself, unit tests passing or a math answer matching. Thus, modern language models perform well at tasks whose output correctness can be verified objectively.
 
-From the reinforcement learning, a reasoning model learns to spend tokens before committing to an answer. It spends tokens to: restate the problem, break it into parts, work through them, notice a contradiction and backtrack. These intermediate tokens are ordinary generated tokens, produced by the model. An "effort" or "thinking budget" control is a dial on how many of the tokens the model may spend before it has to answer. Turned up, the model explores more of that intermediate work and usually does better on problems that decompose into steps; turned down, it answers sooner and costs less. Most modern modern are not open-sourced hence, in lieu of implementation details this is an educated guess as to how the effort dial actually works.
+From the reinforcement learning, a reasoning model learns to spend tokens before committing to an answer. It spends tokens to: restate the problem, break it into parts, work through them, notice a contradiction and backtrack. These intermediate tokens are ordinary generated tokens, produced by the model. An "effort" or "thinking budget" control is a dial on how many of the tokens the model may spend before it has to answer. When set to high, the model explores more of that intermediate work and usually does better on problems that decompose into steps; turned down, it answers sooner and costs less. Most modern harnesses around base models (think Claude code) are not open-sourced hence, in lieu of implementation details this is an educated guess as to how the effort dial actually works.
 </div>
 </div>
 
@@ -271,7 +272,7 @@ The pieces above amount to little code. As in the previous post the implementati
 
 ### Efficient Multi-Head Attention implementation
 
-According to the definition, Multi-Head Attention is simply an array of Self Attention blocks which operate sequentially on the input during a forward pass (recall, the dunder `__call__` method). The main advantage of Multi-Head over single head attention is that independent heads of attention allows the model to capture more context from the input into independent spaces. The same behavior can be achieved by using a scaled version of Query, Keys and Values (scaled by the number of heads) that operate on different sets of dimensions of input token embeddings. This maintains the independent nature of each head but allows running the Attention mechanism across all heads in parallel. This makes the computation highly efficient and can be scales better for massive networks and embedding spaces. 
+According to the definition, Multi-Head Attention is simply an array of Self Attention blocks which operate sequentially on the input during a forward pass (recall, the dunder `__call__` method). The main advantage of Multi-Head over single head attention is that independent heads of attention allows the model to capture more context from the input into independent spaces. The same behavior can be achieved by using a scaled version of Query, Keys and Values (scaled by the number of heads) that operate on different sets of dimensions of input token embeddings. This maintains the independent nature of each head but allows running the Attention mechanism across all heads in parallel. This makes the computation highly efficient and scales better for massive networks and embedding spaces. 
 
 ```python
 class MultiHeadAttention(nnx.Module):
@@ -392,7 +393,7 @@ flowchart LR
 ## Key Takeaways
 
 - Most of the architecture is scaffolding around the Attention primitive: residual connections so gradients survive the network depth, normalization so activations stay in range, several heads so a layer can attend to more than one thing, and a feed-forward sublayer to supply the non-linearity.
-- Two adjustments to the primitive itself, first, scaling by $\sqrt{d_k}$ in order to keep softmax out of its flat region so gradients do not vanish and second, a causal mask, which ensures future tokens do not influence past ones in any way. 
+- Two adjustments to the Attention primitive itself, first, scaling by $\sqrt{d_k}$ in order to keep softmax out of its flat region so gradients do not vanish and second, a causal mask, which ensures future tokens do not influence past ones in any way during training. 
 - Decoder only for autoregressive generation.
 
 <figure>

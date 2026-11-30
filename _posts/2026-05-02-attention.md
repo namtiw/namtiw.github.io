@@ -2,7 +2,8 @@
 layout: post
 title: Implementing Attention in JAX
 subtitle: How language models learn to look back
-thumbnail-img: /assets/img/ml.jpg
+thumbnail-img: /assets/img/attention_thumbnail.jpeg
+cover-img: /assets/img/attention_cover.jpeg
 mathjax: true
 mermaid: true
 published: false
@@ -66,7 +67,7 @@ flowchart TB
 
 ## Sequence to sequence generation
 
-Given an input sequence, the task is to generate another sequence satisfying some requirement. This spans an amazingly vast range of real world problems: text generation such as autocomplete or summarization, and video game frame generation, where a renderer predicts frames it hasn't actually computed from the ones that came before. For the purposes of this post, consider language translation: for a sentence in one language, generate the sequence of words that is its translation in another.
+Given an input sequence, the task is to generate another sequence satisfying pre-determined requirements. This spans an amazingly vast range of real world problems: text generation such as autocomplete or summarization, and video game frame generation, where a renderer predicts frames it hasn't actually computed from the ones that came before. For the purposes of this post, consider language translation: for a sentence in one language, generate the sequence of words that is its translation in another.
 
 Neural networks are graphs of weight matrices, and they work best on numerical representations of their inputs[^bengio]. The text sequence is therefore translated into numerical vectors in a high-dimensional space, namely embeddings. The process of generating these embeddings is discussed in a later post. In a nutshell, for each word in the vocabulary there is a corresponding $d$-dimensional vector representation of it, the same idea as the two features, a wedding ending or a character's death, that separated comedies from tragedies in the first post, albeit scaled up: instead of two hand-picked features, a word is represented typically using hundreds of features, each capturing some aspect of its meaning or usage. These weight assigned to each feature are parameters of the network and are learnt during the training process. Embeddings typically represent, tokens, a unique ID for each atom of the text (characters, words or a set of words) instead of the words directly, this nuance can be overlooked to keep things simple here. Thus, although not entirely accurate, _word_ and _token_ are used interchangeably for the rest of this post.
 
@@ -167,7 +168,7 @@ flowchart TB
 {% endraw %}</pre>
 <figcaption>One Encoder-Decoder time step. Note the bottleneck, fixed length context vector <em>c</em> .</figcaption>
 </figure>
-The order in which words appear matters for any language task, and because the network reads them one at a time in sequence, that order is naturally preserved.Processing input tokens in a loop allows one fixed set of weights process a variable-length sequence one token at a time, instead of needing a separate set of weights per position. Two such loops of processing one token at a time, one reading the input sequence and one writing an output, the encoder-decoder architecture, performs reasonably well on the machine translation task[^sutskever] [^cho].
+The encoder-decoder architecture, performs reasonably well on the machine translation task[^sutskever] [^cho] due to two main reasons; the order in which words appear matters for any language task, and because the network reads them one at a time in sequence, that order is naturally preserved. And, processing input tokens in a loop allows one fixed set of weights process a variable-length sequence one token at a time, instead of needing a separate set of weights per position.
 
 #### The bottleneck
 
@@ -175,7 +176,7 @@ This architecture has three noteworthy limitations.
 
 **Everything funnels through one vector.** Every input, however long, is compressed into one fixed-size context vector $c$. As the input grows, that vector has to represent more and more of it in the same amount of space, so semantic detail from early tokens gets diluted or lost. Cho et al. measured this dilution, and the BLEU score of a fixed-context encoder-decoder falls off steeply as source sentences get longer[^chodegrade].
 
-**It is sequential by construction.** Each hidden state depends on the one before it, so the network cannot process a whole sequence in parallel, only token at a time, which does not scale well.
+**It is sequential by construction.** Although, this allows the network to encode positional relationships well, each hidden state depends on the one before it. Therefore, the network can only process an input sequence one token at a time, which does not scale well.
 
 **Gradients are unstable over long sequences.**
 When training neural networks using backpropagation, we use the chain rule to calculate how much a small change in an early layer's weights affects the final loss. For deep feedforward networks (networks with many hidden layers) or recurrent neural networks (RNNs), this means the gradients of earlier weights are calculated using increasingly many multiplications by the layer's weight matrix (e.g., $W$ in an RNN) for every layer or time step. If the matrix operation inherently "stretches" the gradient vectors, this repeated multiplication causes the weight gradients at earlier layers to grow exponentially. The result is that the optimization algorithm takes massive, unstable steps that can introduce instability in the training process, slow it down, or halt it entirely.
@@ -194,14 +195,13 @@ $$
 e_{ij} = f_{alignment}\left(h_{i-1}^{dec}, h_j^{enc}\right)\tag{3}
 $$
 
-<!-- TODO: why is softmax called softmax? distributes probabilities according to the difference in values a max would be 1. and rest 0 hence "soft"max-->
-the dot product is large when the two vectors point in a similar direction, i.e. when encoder position $j$ is relevant to what the decoder is about to generate at step $i$. Normalizing these scores with softmax turns them into weights that sum to 1:
+$f_{alignment}$ is a scoring function that outputs how well the vectors are aligned. The paper describes a complex scoring function, assume a dot product between the vectors for our purposes. The dot product is large when the two vectors point in a similar direction, i.e. when encoder position $j$ is relevant to what the decoder is about to generate at step $i$. Normalizing these scores with softmax turns them into weights that sum to 1:
 
 $$
 \alpha_{ij} = \text{softmax}(e_{i1}, \dots, e_{i5})_j \tag{4}
 $$
 
-and the new context is a weighted sum of the encoder states, weighted exactly by how relevant each one is right now:
+and the new context is a weighted sum of the encoder states, weighted by how relevant each one is to the $i_{th}$ output token:
 
 $$
 c_i = \sum_{j=1}^5 \alpha_{ij} h_j^{enc} \tag{5}
@@ -218,7 +218,7 @@ Softmax is a function that converts a vector of arbitrary real-valued scores int
 
 $$\text{softmax}(z)_i = \frac{e^{z_i}}{\sum_{j=1}^n e^{z_j}}$$
 
-Two properties fall out of this: every output is strictly positive, and all outputs sum to exactly 1. Together these make the output a valid probability distribution over the $n$ inputs, and with more than one input each individual weight is strictly less than 1. Hence, softmax is useful here: given a set of scores, it turns them into weights that can be used to compute a weighted average,as done in equation (5) above.
+Two notable properties: every output is strictly positive, and all outputs sum to exactly 1. Together these make the output a valid probability distribution over the $n$ inputs, and with more than one input each individual weight is strictly less than 1. Therefore, softmax is useful here: given a set of scores, it turns them into weights that can be used to compute a weighted average,as done in equation (5) above. Softmax turns a set of numbers into a probability distribution, wherein an outlier maximum value will have its probability close to 1 and closer probability values if the set has values in a small range. Hence it is called a "soft"max.
 
 </div>
 </div>
@@ -284,7 +284,7 @@ flowchart TD
 
 ### Implementing attention in JAX
 
-JAX enables high performance mathematical computations across devices, CPU, GPU and TPU using the same code. Only functions with no side effects can "jitted", annotated with `@jax.jit`, to enable (Just-In-Time compilation)[https://docs.jax.dev/en/latest/jit-compilation.html] of the function which makes it run operations highly efficiently (in parallel). The following implementation uses Flax[^flax], a library with handy abstractions for commonly used primitives in machine learning built for JAX.
+JAX enables high performance mathematical computations across devices, CPU, GPU and TPU using the same code. Only functions with no side effects can "jitted", annotated with `@jax.jit`, to enable [Just-In-Time compilation](https://docs.jax.dev/en/latest/jit-compilation.html) of the function which makes it run operations highly efficiently (in parallel). The following implementation uses Flax[^flax], a library with handy abstractions for commonly used primitives in machine learning built for JAX.
 
 As seen above, attention is simply a series of matrix multiplications. The linear layers used here are single layer perceptrons hence essentially a matrix multiplication operation: [`nnx.Linear`](https://flax.readthedocs.io/en/stable/api_reference/flax.nnx/nn/linear.html) computes $y = xW + b$, and constructing it with `use_bias=False` drops the offset and leaves $y = xW$, a single learned weight matrix used to calculate projections. Notably, Flax also provides an implementation of [Attention](https://flax.readthedocs.io/en/stable/api_reference/flax.nnx/nn/attention.html), the implementation below is simply a learning exercise. 
 
@@ -298,10 +298,10 @@ from flax import nnx
 
 
 class Attention(nnx.Module):
-    """Single-head attention: three bias-free projections and two matrix multiplies."""
+    """Single-head attention."""
 
     def __init__(self, d_model: int, d_k: int, d_v: int, *, rngs: nnx.Rngs):
-        # use_bias=False makes each projection exactly x @ W, with no affine offset
+        # use_bias=False makes each projection exactly x @ W, with no bias term 
         self.w_q = nnx.Linear(d_model, d_k, use_bias=False, rngs=rngs)
         self.w_k = nnx.Linear(d_model, d_k, use_bias=False, rngs=rngs)
         self.w_v = nnx.Linear(d_model, d_v, use_bias=False, rngs=rngs)

@@ -15,6 +15,7 @@ CLAUDE.md
 *.iml
 .idea/
 
-# notebooks: Jupyter autosaves and the downloaded TinyShakespeare copy (re-fetched by the notebooks)
+# notebooks: Jupyter autosaves, the downloaded TinyShakespeare copy (re-fetched by the notebooks), and Orbax checkpoints
 .ipynb_checkpoints/
 assets/notebooks/input.txt
+assets/notebooks/drive/

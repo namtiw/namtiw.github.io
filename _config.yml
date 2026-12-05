@@ -274,6 +274,7 @@ exclude:
   - README.md
   - screenshot.png
   - docs/
+  - assets/notebooks/drive/
 
 plugins:
   - jekyll-paginate

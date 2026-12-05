@@ -133,9 +133,8 @@ flowchart TB
 
 ### 3. Masked self-attention
 
-In the Self-attention primitive, as built so far, tokens at every position attend to every other position. This is wrong for the sentence generation use case. A language model generates one token at a time, each conditioned on the tokens before it. If during training position $i$ attends to position $i+1$, the model learns to read the answer off its own input, which will be unavailable when generating using unseen input contexts. In the the grid representation of the Attention scores, lower triangle is set to zero (masked) so $i^{th}$ token does not have any influence on the representations captured for tokens $i_{1}$ to $i_{i-1}$. The mask is applied before the softmax, with the masked entries set to $-\infty$.
+In the Self-attention primitive, as built so far, tokens at every position attend to every other position. This is wrong for the sentence generation use case. A language model generates one token at a time, each conditioned on the tokens before it. If during training position $i$ attends to position $i+1$, the model learns to read the answer off its own input, which will be unavailable when generating using unseen input contexts. In the grid representation of the Attention scores, the upper triangle (key position $j > i$, the query position) is masked, so the $i^{th}$ token's representation is built only from tokens $1$ to $i$ and no later token has any influence on it. The mask is applied before the softmax, with the masked entries set to $-\infty$, which the softmax turns into weights of exactly $0$.
 
-<!--TODO: fix diagram lower triangle must be zero -->
 <figure markdown="1">
 
 $$
@@ -320,9 +319,9 @@ class MultiHeadAttention(nnx.Module):
     alignment_scores = queries @ keys.transpose(0, 1, 3, 2)
     alignment_scores = alignment_scores / math.sqrt(queries.shape[-1])
 
-    # masked
-    mask = jnp.tril(jnp.ones(alignment_scores.shape))
-    alignment_scores = jnp.where(mask == 0, alignment_scores, -1e5)
+    # causal mask: keep key j <= query i, set future keys to -inf
+    causal = jnp.tril(jnp.ones((L, L), dtype=bool))
+    alignment_scores = jnp.where(causal, alignment_scores, -jnp.inf)
 
     alignment_scores = jax.nn.softmax(alignment_scores)
 

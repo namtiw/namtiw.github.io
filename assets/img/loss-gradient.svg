@@ -898,7 +898,7 @@ L 372.571811 150.729358
 z
 " style="fill: #e2e8f0; stroke: #e2e8f0; stroke-width: 2.2; stroke-linecap: round"/>
    </g>
-   <g id="text_16">
+   <g id="text_16" transform="translate(86.2 52)">
     <!-- negative gradient, -->
     <g style="fill: #e2e8f0" transform="translate(73.842986 73.010907) scale(0.11 -0.11)">
      <defs>
@@ -1078,7 +1078,7 @@ z
      <use xlink:href="#DejaVuSans-57" transform="translate(443.84375 0)"/>
     </g>
    </g>
-   <g id="text_17">
+   <g id="text_17" transform="translate(-84.2 52)">
     <!-- positive gradient, -->
     <g style="fill: #e2e8f0" transform="translate(449.241516 73.010907) scale(0.11 -0.11)">
      <use xlink:href="#DejaVuSans-53"/>

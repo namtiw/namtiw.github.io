@@ -7,6 +7,9 @@
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
   mermaid.initialize({
     startOnLoad: false,
+    // ids from a counter, not Date.now(): two diagrams rendered in the same
+    // millisecond would otherwise share an id and one would take the other's styles
+    deterministicIds: true,
     theme: "base",
     themeVariables: {
       darkMode: true,
@@ -17,6 +20,8 @@
       lineColor: "#38BDF8",
       secondaryColor: "#1E293B",
       tertiaryColor: "#111C30",
+      // arrow labels otherwise sit on black boxes against the dark page
+      edgeLabelBackground: "#0F172A",
       fontFamily: "Open Sans, sans-serif",
       fontSize: "18px"
     },

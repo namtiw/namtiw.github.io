@@ -1,6 +1,6 @@
 ---
 layout: post
-title: Assembling the Transformer 
+title: Assembling the Transformer
 subtitle: 
 thumbnail-img: /assets/img/ml.jpg
 mathjax: true
@@ -9,125 +9,87 @@ published: false
 tags: [Machine-Learning, Transformer, Self-attention, JAX]
 ---
 
+<!-- TODO: fix the captions -->
+
 The [previous post]({% post_url 2026-05-02-attention %}) introduced self-attention: Queries, Keys, Values and a softmax. Self-attention enables the model to capture semantic correlation between far apart words, allowing longer inputs. That in turn makes a rich context available to predict the output tokens. Transformers, as introduced in "Attention is all you need"[^vaswani], followed an encoder-decoder architecture with residual connections.
 
 ## Transformer encoder-decoder 
 
-Both encoder and decoder are built from the same two sublayers, self-attention followed by a multilayer perceptron. The decoder has an additional cross-attention sublayer which attends over the encoder's output. Modern networks stack several such encoder and decoder layers (6 in the paper). The paper also introduces the following additions to the self-attention layer to improve overall model performance:
+Both encoder and decoder are built from the same two sublayers, self-attention followed by a multilayer perceptron. The decoder has an additional cross-attention sublayer which attends over the encoder's output. Modern networks stack several such encoder and decoder layers (6 in the paper). Around the self-attention layer, the paper combines techniques from earlier work, residual connections and layer normalization, with its own additions: scaled dot-product attention, multiple attention heads, masking in the decoder and sinusoidal positional encoding.
 
-<!--TODO: add image from the paper here-->
+<figure>
+<pre class="mermaid">
+flowchart TB
+  SRC["Source tokens<br/>+ positional encoding"]
+  TGT["Target tokens so far<br/>+ positional encoding"]
+  subgraph ENC["Encoder layer × 6"]
+    direction TB
+    ESA["Self-attention<br/>every position sees every other"] --> EFF["Feed-forward network"]
+  end
+  subgraph DEC["Decoder layer × 6"]
+    direction TB
+    DSA["Masked self-attention<br/>each position sees only its prefix"] --> DCA["Cross-attention<br/>queries from the decoder,<br/>keys and values from the encoder"] --> DFF["Feed-forward network"]
+  end
+  SRC ==> ENC
+  TGT ==> DEC
+  EFF ==>|"encoder output"| DCA
+  DFF ==> OUT["Linear to vocabulary<br/>→ next target token"]
+  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
+  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
+  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
+  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
+  classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
+  class SRC,TGT input
+  class ESA,DSA attn
+  class DCA norm
+  class EFF,DFF ff
+  class OUT out
+</pre>
+<figcaption>Encoder-decoder architecture from the paper, 6 layers per stack. Residual connections and layer normalization around each sublayer are omitted.</figcaption>
+</figure>
+
 ### 1. Residual connections, layer normalization and Scaled dot product attention
 
 Deep neural networks (a high number of hidden layers) are prone to the exploding/vanishing gradient problem.
 
 $$\text{output} = \text{LayerNorm}\left(x + \text{Sublayer}(x)\right)$$
 
-Residual connections, the $x  + $ term[^resnet], the operation of adding the input back to the output allows the model to use gradients from deeper in the stack to apply meaningful updates during gradient descent. Layer normalization[^layernorm] transform the output of a layer such that its mean is 0 and variance 1. Scaling numbers into this range keeps the activation function, softmax in this case, out of the regions with really low gradient values.
+Residual connections, the $x  + $ term, add a sublayer's input back to its output (concept popularised by the ResNet paper[^resnet]). This gives gradients a direct path from the loss back to the early layers, so they do not vanish on the way through many sublayers. Layer normalization[^layernorm] rescales each token's vector to have mean 0 and variance 1 across its features, then applies a learned scale and shift. Keeping activations at a consistent scale from layer to layer stabilizes training and speeds up convergence.
 
 
 <aside class="aside-box" markdown="1">
 <p class="aside-label">Post-norm and pre-norm</p>
 
-The formula above applies the normalization after the residual addition, referred to as post-norm. $x + \text{Sublayer}(\text{LayerNorm}(x))$, pre-norm, is adding the residual input to normalized output of a layer. Post norm produces disproportionately large gradients during initialization [^xiong]. The Transformer paper uses a learning rate warmup schedule during training to combat this issue. The implementation later in this post uses pre-norm which does not have this limitation.
+The formula above applies the normalization after the residual addition, referred to as post-norm. Pre-norm, $x + \text{Sublayer}(\text{LayerNorm}(x))$, normalizes the sublayer's input instead and adds the sublayer's output back onto the unnormalized residual stream. With post-norm, the gradients of the parameters near the output layer are large at initialization[^xiong], so the Transformer paper uses a learning rate warmup schedule to keep early updates small. Pre-norm trains stably without the warmup in Xiong et al.'s experiments, and the implementation later in this post uses it.
 </aside>
 
 
-Attention scores are scaled by $\sqrt{d_k}$ before the softmax to solve for the same issue:
+Attention scores are scaled by $\sqrt{d_k}$ before the softmax for a related reason: the dot product of two $d_k$-dimensional vectors grows with $d_k$, and large scores push the softmax into saturation, where almost all of the weight lands on one position and the gradients become tiny:
 
 $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
 
 
 ### 2. Multi-head attention
 
- Multi-head attention runs $h$ copies of the mechanism in parallel, each with its own query, key and value projection, and concatenates their outputs. This gives the model more independent representation spaces to allow capturing more context from the input. Intuitively, a sentence consists of multiple relevant contexts to convey full meaning. For instance, resolving a pronoun, tracking which noun a verb agrees with, and finding the object of a preposition are separate lookups.
-
-<!-- TODO:  decide which diagram is better -->
-Each copy has the same shape: two sublayers, each preceded by a LayerNorm and wrapped in a residual connection.
-
-<figure>
-    <pre class="mermaid">
-    graph TD
-        X_in["x_in&lt;br/&gt;(B, L, E)"] --> LN1["LayerNorm 1"]
-        LN1 --> MHA["MultiHeadAttention"]
-        MHA --> Add1["+ (Residual 1)"]
-        X_in --> Add1
-
-        Add1 --> LN2["LayerNorm 2"]
-        LN2 --> W1
-
-        %% MLP Subgraph
-        subgraph MLP_SG["MLP"]
-            direction TB
-            W1["W1 (Linear)"] --> GELU["GELU Activation"]
-            GELU --> W2["W2 (Linear)"]
-        end
-
-        W2 --> Add2["+ (Residual 2)"]
-        Add1 --> Add2
-        Add2 --> X_out["x_out&lt;br/&gt;(B, L, E)"]
-    </pre>
-    <figcaption>One transformer layer. Attention mixes information across positions, the MLP transforms each position independently, and both are added back onto the residual stream rather than replacing it.</figcaption>
-</figure>
-
-The attention sublayer is where the positions actually talk to each other.
-
-<figure>
-    <pre class="mermaid">
-    graph TD
-        MHA_in["norm_x * mask"]
-        MHA_in --> Q["Q_proj"]
-        MHA_in --> K["K_proj"]
-        MHA_in --> V["V_proj"]
-
-        Q --> Reshape_Q["Reshape &amp; Transpose&lt;br/&gt;(B, H, L, H_dim)"]
-        K --> Reshape_K["Reshape &amp; Transpose&lt;br/&gt;(B, H, L, H_dim)"]
-        V --> Reshape_V["Reshape &amp; Transpose&lt;br/&gt;(B, H, L, H_dim)"]
-
-        Reshape_Q --> Dot1["Q @ K.T"]
-        Reshape_K --> Dot1
-
-        Dot1 --> Scale["Scale (1 / sqrt(H_dim))"]
-        Scale --> CausalMask["Apply Causal Mask"]
-        CausalMask --> Softmax["Softmax"]
-
-        Softmax --> Dot2["Scores @ V"]
-        Reshape_V --> Dot2
-
-        Dot2 --> Reshape_Out["Transpose &amp; Reshape&lt;br/&gt;(B, L, E)"]
-        Reshape_Out --> OutProj["Out_proj"]
-    </pre>
-    <figcaption>Inside MultiHeadAttention. The input is projected into queries, keys and values, split across H heads, scored pairwise, masked so no position can attend to a later one, and the weighted values are concatenated back together and projected out.</figcaption>
-</figure>
+Multi-head attention runs $h$ copies of the mechanism in parallel, each with its own query, key and value projection, and concatenates their outputs. This gives the model more independent representation spaces to allow capturing more context from the input. Intuitively, a sentence consists of multiple relevant contexts to convey full meaning. For instance, resolving a pronoun, tracking which noun a verb agrees with, and finding the object of a preposition are separate lookups.
 
 <figure>
 <pre class="mermaid">
-%%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 60}}}%%
 flowchart TB
-  H["Input sequence H<br/>(n × d_model)"]
-
-  A1["head₁<br/>own W_Q, W_K, W_V<br/>(n × dₖ)"]
-  A2["head₂<br/>own W_Q, W_K, W_V<br/>(n × dₖ)"]
-  A3["…"]
-  A4["headₕ<br/>own W_Q, W_K, W_V<br/>(n × dₖ)"]
-
-  CAT["Concatenate<br/>(n × h·dₖ = n × d_model)"]
-  WO["× W_O<br/>(d_model × d_model)"]
-  OUT["Output<br/>(n × d_model)"]
-
-  H ==> A1 & A2 & A3 & A4
-  A1 & A2 & A3 & A4 ==> CAT ==> WO ==> OUT
-
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
-  classDef head fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef inter fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
+  H["input sequence<br/>(n × d_model)"] ==> A1["head₁<br/>(n × dₖ)"] & A2["head₂<br/>(n × dₖ)"] & A3["…"] & A4["headₕ<br/>(n × dₖ)"]
+  A1 & A2 & A3 & A4 ==> CAT["concatenate<br/>(n × d_model)"]
+  CAT ==> WO["× W_O"] ==> OUT["output<br/>(n × d_model)"]
+  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
+  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
+  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
+  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
   classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
-
   class H input
-  class A1,A2,A3,A4 head
-  class CAT,WO inter
+  class A1,A2,A3,A4 attn
+  class CAT,WO norm
   class OUT out
 </pre>
-<figcaption>Every head is the attention module from the previous post, run at width dₖ = d_model / h.</figcaption>
+<figcaption>Multi-head attention with h heads, each with its own W_Q, W_K and W_V at width dₖ = d_model / h.</figcaption>
 </figure>
 
 ### 3. Masked self-attention
@@ -156,111 +118,71 @@ s_{41} & s_{42} & s_{43} & s_{44}
 }_{\text{attention weights, rows sum to 1}}
 $$
 
-<figcaption>The mask is applied to the scores. Each row of the result is a probability distribution over a shorter prefix</figcaption>
+<figcaption>Causal mask applied to the attention scores before the softmax.</figcaption>
 </figure>
 
 ### 4. Positional encoding
 
-Sequentially processing input tokens allowed RNNs to capture ordered nature of language syntax. Attention on the other hand reads everything at once, and the mechanism is permutation invariant: shuffling the rows of the input causes the rows of the output to shuffle identically, with the same values ($QK^T$), so `dog bites man` and `man bites dog` would produce the same set of representations.
+Sequentially processing input tokens allowed RNNs to capture ordered nature of language syntax. Attention on the other hand reads everything at once, and without a causal mask the mechanism is permutation equivariant: shuffling the rows of the input shuffles the rows of the output in the same way, and each row keeps exactly the same values, so `dog bites man` and `man bites dog` produce the same set of representations, only in a different order.
 
-The paper adds positional embeddings to the input of the network. Using sinusoids allows the model to capture relative distances between tokens alongside the semantic relationships.
+The paper adds positional embeddings to the input of the network. Using sinusoids allows the model to capture relative distances between tokens alongside the semantic relationships. The paper also tried learned position embeddings, a trainable vector for each position, and found they performed nearly identically.
 
 $$PE_{(pos, 2i)} = \sin\!\left(\frac{pos}{10000^{2i/d_{model}}}\right), \qquad PE_{(pos, 2i+1)} = \cos\!\left(\frac{pos}{10000^{2i/d_{model}}}\right)$$
 
 #### Rotary Position Embeddings
 
-Adding a position signal to the embedding passes on the task of learning the semantics of a token and its position in the sentence upto to the network. RoPE[^rope] avoids that. Instead of adding anything to the input, it rotates each query and key vector, in two-dimensional slices, by an angle proportional to its position. Because a dot product between two rotated vectors depends only on the difference of their angles, the score between positions $m$ and $n$ comes out as a function of $m - n$ automatically, so relative position is built into the attention computation rather than something the network has to learn to extract. Most current open models use it. EleutherAI's [write-up](https://blog.eleuther.ai/rotary-embeddings/) is a good resource for further reading.
+Adding a position signal to the embedding passes on the task of learning the semantics of a token and its position in the sentence up to the network. RoPE[^rope] avoids that. Instead of adding anything to the input, it rotates each query and key vector, in two-dimensional slices, by an angle proportional to its position. Because a dot product between two rotated vectors depends only on the difference of their angles, the score between positions $m$ and $n$ comes out as a function of $m - n$ automatically, so relative position is built into the attention computation rather than something the network has to learn to extract. Most current open models use it. EleutherAI's [write-up](https://blog.eleuther.ai/rotary-embeddings/) is a good resource for further reading.
 
-<!-- TODO: fix diagram, maybe just add from the paper. the encoder should input  to cross attention -->
-<figure>
-<pre class="mermaid">
-%%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 55, "padding": 30}}}%%
-flowchart TB
-  SRC["Source tokens<br/>+ positional encoding"]
-  TGT["Target tokens so far<br/>+ positional encoding"]
-
-  subgraph ENC["Encoder layer (× 6)"]
-    direction TB
-    ESA["Self-attention<br/>every position sees every other"] --> EFF["Feed-forward network"]
-  end
-
-  subgraph DEC["Decoder layer (× 6)"]
-    direction TB
-    DSA["Masked self-attention<br/>each position sees only its prefix"] --> DCA["Cross-attention<br/>queries from the decoder,<br/>keys and values from the encoder"] --> DFF["Feed-forward network"]
-  end
-
-  SRC ==> ESA
-  TGT ==> DSA
-  EFF ==>|"encoder output"| DCA
-  DFF ==> OUT["Linear to vocabulary<br/>→ next target token"]
-
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef cross fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
-  classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
-
-  class SRC,TGT input
-  class ESA,DSA attn
-  class DCA cross
-  class EFF,DFF ff
-  class OUT out
-</pre>
-<figcaption>The two stacks of the original architecture. Each sublayer shown here is wrapped in a residual connection and a layer normalization, left out to keep the diagram readable; they are the subject of the next section.</figcaption>
-</figure>
 ## The feed-forward network
 
 Also known as a multilayer perceptron [^first]: two linear layers with a non-linearity between them.
 
 $$\text{FFN}(x) = \max(0, xW_1 + b_1)W_2 + b_2$$
 
-The inner width $d_{ff}$ is conventionally four times $d_{model}$, so the vector is projected up, passed through a ReLU, and projected back down. The division of labour is noteworthy: attention is the part of the architecture that moves information between tokens at different positions, and the feed-forward network is the part that does non-linear processing on what a position has collected. Attention on its own is a weighted average, which is a linear operation, so without this sublayer stacking layers would collapse into something not much more expressive than a single one.
+The inner width $d_{ff}$ is conventionally four times $d_{model}$, so the vector is projected up, passed through a ReLU, and projected back down. The division of labour is noteworthy: attention is the part of the architecture that moves information between tokens at different positions, and the feed-forward network is the part that does non-linear processing on what a position has collected. Attention is not linear, since its weights come from a softmax of the input, but its output at each position is still a weighted average of value vectors: it mixes information across positions, while the non-linear transformation of each position's features comes from the feed-forward network.
 
 It is also where most of the parameters are. In one layer, four attention projections of $d_{model} \times d_{model}$ come to $4d_{model}^2$, while the feed-forward network's two matrices come to $8d_{model}^2$, roughly two thirds of the layer.
 
 ## Decoder-only transformers
 
-The encoder-decoder split makes sense for translation, where there are two distinct sequences: a source sentence to read and a target sentence to write. For autoregressive generation, continuing a sequence one token at a time, there is only one sequence, so the encoder and the cross-attention in the decoder that reads from it are redundant. Dropping both leaves a stack of blocks containing masked self-attention and a feed-forward network. This architecture is the decoder-only transformer networ. Its used in GPT[^radford2018] [^radford2019] and essentially every large language model since.
+The encoder-decoder split makes sense for translation, where there are two distinct sequences: a source sentence to read and a target sentence to write. For autoregressive generation, continuing a sequence one token at a time, there is only one sequence, so the encoder and the cross-attention in the decoder that reads from it are redundant. Dropping both leaves a stack of blocks containing masked self-attention and a feed-forward network. This architecture is the decoder-only transformer network. It is used in GPT[^radford2018] [^radford2019] and essentially every large language model since.
 
 <figure>
 <pre class="mermaid">
-%%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 55, "padding": 30}}}%%
 flowchart TB
   TOK["Token ids"] --> EMB["Token embedding<br/>+ positional encoding"]
-
-  subgraph BLK["Block (x N)"]
+  EMB ==> BLK
+  subgraph BLK["Block, repeated N times"]
     direction TB
-    N1["LayerNorm"] --> SA["Masked multi-head self-attention"] --> R1["+ residual"]
-    R1 --> N2["LayerNorm"] --> FF["Feed-forward network"] --> R2["+ residual"]
+    XB(("x")) --> N1["LayerNorm"] --> SA["Masked multi-head<br/>self-attention"] --> R1(("#43;"))
+    XB -. residual .-> R1
+    R1 --> N2["LayerNorm"] --> FF["Feed-forward network"] --> R2(("#43;"))
+    R1 -. residual .-> R2
   end
-
-  EMB ==> N1
-  R2 ==> FN["Final LayerNorm"] ==> UNEMB["Linear to vocabulary"] ==> LOG["Logits<br/>one score per token in the vocabulary,<br/>for every position"]
-
+  BLK ==> FN["Final LayerNorm"] ==> UNEMB["Linear to vocabulary"] ==> LOG["Logits: one score per<br/>vocabulary token, per position"]
   classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
   classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
   classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
   classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
   classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
-
-  class TOK,EMB input
+  class TOK,EMB,XB input
   class SA attn
   class N1,N2,R1,R2,FN norm
   class FF ff
   class UNEMB,LOG out
 </pre>
-<figcaption>The decoder-only stack. Note the pre-norm arrangement.</figcaption>
+<figcaption>Decoder-only transformer, as used in GPT. Dotted lines are residual connections.</figcaption>
 </figure>
 
 
-As alluded to above for the autregressive task, The **training** objective is next-token prediction: given a sequence, predict the token that follows at every position at once. The causal mask allows processing multiple input tokens in one forward pass of the network. The next-token prediction objective generalizes across code generation, language translation and arithmetic given enough training examples for each type of task. Predicting the next token well enough, over a large enough corpus, requires learning whatever structure the corpus contains. In order to use this model as a chatbot/assistant, **Post-training**, the trained base model undergoes supervised fine-tuning on curated examples, reinforcement learning from feedback, and a, a system prompt, which is simply tokens prepended to the contextthat nudges the model towards a desired output. ChatGPT and Gemini are examples of these base LLMs plus additional layers and post-training.
+As alluded to above, for the autoregressive task the **training** objective is next-token prediction: given a sequence, predict the token that follows at every position at once. The causal mask allows training on every position of a sequence in one forward pass. The next-token prediction objective generalizes across code generation, language translation and arithmetic given enough training examples for each type of task. Predicting the next token well enough, over a large enough corpus, requires learning whatever structure the corpus contains. To use such a model as a chatbot or assistant, the trained base model goes through **post-training**: supervised fine-tuning on curated examples, then reinforcement learning from feedback. At use time, a system prompt, which is simply tokens prepended to the context, nudges it towards the desired behaviour. ChatGPT and Gemini are products built this way: post-trained models with system prompts and surrounding tooling.
 
 <aside class="aside-box" markdown="1">
 <p class="aside-label">Reasoning models, and what a "high effort" setting on a chatbot (likely) does?</p>
 
 A base model trained only on next-token prediction imitates its training corpus. In order to improve a model's reasoning capabilities and getting it to solve complex problems reliably takes a second training stage, reinforcement learning[^deepseekr1]. The model is given a problem, allowed to sample a complete response from its own output distribution, the response is scored and model weights updated such that desired behaviour lead to higher scores and become more likely. The score comes either from a reward model trained on human preference comparisons between pairs of responses[^ouyang], or, for domains where correctness can be checked mechanically, from the check itself, unit tests passing or a math answer matching. Thus, modern language models perform well at tasks whose output correctness can be verified objectively.
 
-From the reinforcement learning, a reasoning model learns to spend tokens before committing to an answer. It spends tokens to: restate the problem, break it into parts, work through them, notice a contradiction and backtrack. These intermediate tokens are ordinary generated tokens, produced by the model. An "effort" or "thinking budget" control is a dial on how many of the tokens the model may spend before it has to answer. When set to high, the model explores more of that intermediate work and usually does better on problems that decompose into steps; turned down, it answers sooner and costs less. Most modern harnesses around base models (think Claude code) are not open-sourced hence, in lieu of implementation details this is an educated guess as to how the effort dial actually works.
+From the reinforcement learning, a reasoning model learns to spend tokens before committing to an answer. It spends tokens to: restate the problem, break it into parts, work through them, notice a contradiction and backtrack. These intermediate tokens are ordinary generated tokens, produced by the model. An "effort" or "thinking budget" control is a dial on how many of the tokens the model may spend before it has to answer. When set to high, the model explores more of that intermediate work and usually does better on problems that decompose into steps; turned down, it answers sooner and costs less. Most modern harnesses around base models are not open-sourced hence, in lieu of implementation details this is an educated guess as to how the effort dial actually works.
 </aside>
 
 ## Implementing it in JAX
@@ -269,7 +191,7 @@ The pieces above amount to little code. As in the previous post the implementati
 
 ### Efficient Multi-Head Attention implementation
 
-According to the definition, Multi-Head Attention is simply an array of Self Attention blocks which operate sequentially on the input during a forward pass (recall, the dunder `__call__` method). The main advantage of Multi-Head over single head attention is that independent heads of attention allows the model to capture more context from the input into independent spaces. The same behavior can be achieved by using a scaled version of Query, Keys and Values (scaled by the number of heads) that operate on different sets of dimensions of input token embeddings. This maintains the independent nature of each head but allows running the Attention mechanism across all heads in parallel. This makes the computation highly efficient and scales better for massive networks and embedding spaces. 
+By definition, multi-head attention is a set of independent self-attention heads, each with its own query, key and value projections of width $d_k = d_{model} / h$. A direct implementation keeps a list of heads and calls them one after another in `__call__`. The same computation can be done in one pass: a single $d_{model} \times d_{model}$ projection each for queries, keys and values, whose output is split into $h$ slices of width $d_k$, one per head. The reshape and transpose to `(B, H, L, H_dim)` in the code below give each head its own slice, so the heads stay independent while running as one batched matrix multiplication, which is much faster on accelerators. 
 
 ```python
 class MultiHeadAttention(nnx.Module):
@@ -285,11 +207,11 @@ class MultiHeadAttention(nnx.Module):
     #   input: B, L, E // n_heads
 
 
-    self.q_proj = nnx.Linear(in_features, in_features, use_bias=False, rngs=rngs)
-    self.k_proj = nnx.Linear(in_features, in_features, use_bias=False, rngs=rngs)
-    self.v_proj = nnx.Linear(in_features, in_features, use_bias=False, rngs=rngs)
+    self.q_proj = nnx.Linear(embed_dim, embed_dim, use_bias=False, rngs=rngs)
+    self.k_proj = nnx.Linear(embed_dim, embed_dim, use_bias=False, rngs=rngs)
+    self.v_proj = nnx.Linear(embed_dim, embed_dim, use_bias=False, rngs=rngs)
 
-    self.out_proj = nnx.Linear(in_features, in_features, use_bias=False, rngs=rngs)
+    self.out_proj = nnx.Linear(embed_dim, embed_dim, use_bias=False, rngs=rngs)
 
   def __call__(self, input_ids):
     x = input_ids
@@ -332,9 +254,41 @@ class MultiHeadAttention(nnx.Module):
 
     return attention_values
 ```
+
+<figure>
+<pre class="mermaid">
+flowchart TB
+  X["x (B, L, E)"] --> P["q_proj, k_proj, v_proj<br/>three E × E linear layers"]
+  P -->|"Q, K: split into H heads,<br/>(B, H, L, H_dim) each"| S["Q @ Kᵀ / √H_dim<br/>scores (B, H, L, L)"]
+  S --> M["causal mask, then softmax"]
+  M -->|"weights (B, H, L, L)"| W["weights @ V"]
+  P -->|"V, split the same way"| W
+  W -->|"(B, H, L, H_dim), heads merged back to (B, L, E)"| O["out_proj"]
+  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
+  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
+  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
+  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
+  classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
+  class X input
+  class P,S,M,W attn
+  class O out
+</pre>
+<figcaption>Tensor shapes through <code>MultiHeadAttention</code>, with H heads of width H_dim = E / H.</figcaption>
+</figure>
+
 Hence, the Transformer takes the above Multi-Head Attention and combines it with Multilayer Perceptrons via layer normalizations and residual connections.
 
 ```python
+class MLP(nnx.Module):
+  def __init__(self, in_features, hidden_features, out_features, rngs: nnx.Rngs):
+    self.w1 = nnx.Linear(in_features, hidden_features, rngs=rngs)
+    self.w2 = nnx.Linear(hidden_features, out_features, rngs=rngs)
+
+  def __call__(self, x):
+    x = jax.nn.relu(self.w1(x))
+    x = self.w2(x)
+    return x
+
 class Transformer(nnx.Module):
   def __init__(self, embed_dim, n_heads, mlp_hidden_dim, rngs: nnx.Rngs):
     self.attention = MultiHeadAttention(n_heads, embed_dim, rngs)
@@ -356,36 +310,34 @@ class Transformer(nnx.Module):
     return mlp_output + x
 ```
 
-A forward pass through a transformer returns a `B, L, V` output, where `V` is the vocabulary size. So, for each token in every batch the output is a score for each word in the vocabulary representing its likelihood of being the next token in the sequence.
-
 <figure>
 <pre class="mermaid">
-%%{init: {"flowchart": {"nodeSpacing": 35, "rankSpacing": 60}}}%%
-flowchart LR
-  T["token_ids<br/>(1 × 12)"]
-  E["embed + pos<br/>(1 × 12 × 64)"]
-  Q["queries, keys, values<br/>per head, ×4<br/>(1 × 12 × 16)"]
-  S["scores, masked<br/>per head, ×4<br/>(1 × 12 × 12)"]
-  M["concatenated heads<br/>(1 × 12 × 64)"]
-  F["feed-forward<br/>(1 × 12 × 256) → (1 × 12 × 64)"]
-  L["logits<br/>(1 × 12 × 1000)"]
-
-  T ==> E ==> Q ==> S ==> M ==> F ==> L
-
+flowchart TB
+  XIN["x (B, L, E)"] --> LN1["ln1: LayerNorm"] --> ATT["MultiHeadAttention"] --> ADD1(("#43;"))
+  XIN -. residual .-> ADD1
+  ADD1 --> LN2["ln2: LayerNorm"] --> MLP
+  subgraph MLP["MLP"]
+    direction TB
+    W1["w1: Linear, E → d_ff"] --> RELU["ReLU"] --> W2["w2: Linear, d_ff → E"]
+  end
+  MLP --> ADD2(("#43;"))
+  ADD1 -. residual .-> ADD2
+  ADD2 --> XOUT["output (B, L, E)"]
   classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:2px,color:#f8fafc
-  classDef inter fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
+  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
+  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
   classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
   classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
-
-  class T,E input
-  class Q,S attn
-  class M inter
-  class F ff
-  class L out
+  class XIN,XOUT input
+  class ATT attn
+  class LN1,LN2,ADD1,ADD2 norm
+  class W1,RELU,W2 ff
 </pre>
-<figcaption>Shapes through one block of the model instantiated above, d_model = 64 split into four heads of 16. The sequence length 12 appears twice in the score matrix, the quadratic cost from the previous post.</figcaption>
+<figcaption>The <code>Transformer</code> layer from the code above. Dotted lines are residual connections.</figcaption>
 </figure>
+
+
+A `Transformer` layer maps a `(B, L, E)` input to a `(B, L, E)` output. After the last layer, a final LayerNorm and a linear output head map each position's `E`-dimensional vector to `V` logits, where `V` is the vocabulary size: one score per token in the vocabulary, representing how likely that token is to come next.
 
 ## Key Takeaways
 
@@ -411,12 +363,7 @@ Inspired by, Andrej Karpathy's [Let's build GPT: from scratch, in code, spelled 
 [^radford2018]: Radford, A., Narasimhan, K., Salimans, T., & Sutskever, I. (2018). [*Improving Language Understanding by Generative Pre-Training.*](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) OpenAI.
 [^radford2019]: Radford, A., Wu, J., Child, R., Luan, D., Amodei, D., & Sutskever, I. (2019). [*Language Models are Unsupervised Multitask Learners.*](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) OpenAI. For a visual walkthrough, see [Jay Alammar's *The Illustrated GPT-2*](https://jalammar.github.io/illustrated-gpt2/).
 [^flax]: [Flax documentation](https://flax.readthedocs.io/en/stable/key_concepts.html)
-[^rmsnorm]: Zhang, B., & Sennrich, R. (2019). [*Root Mean Square Layer Normalization.*](https://arxiv.org/abs/1910.07467) Advances in Neural Information Processing Systems (NeurIPS).
-[^shazeer]: Shazeer, N. (2020). [*GLU Variants Improve Transformer.*](https://arxiv.org/abs/2002.05202)
-[^gqa]: Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebrón, F., & Sanghai, S. (2023). [*GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints.*](https://arxiv.org/abs/2305.13245) Conference on Empirical Methods in Natural Language Processing (EMNLP).
 [^ouyang]: Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C., Mishkin, P., Zhang, C., Agarwal, S., Slama, K., Ray, A., et al. (2022). [*Training Language Models to Follow Instructions with Human Feedback.*](https://arxiv.org/abs/2203.02155) Advances in Neural Information Processing Systems (NeurIPS).
-[^ppo]: Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O. (2017). [*Proximal Policy Optimization Algorithms.*](https://arxiv.org/abs/1707.06347)
-[^grpo]: Shao, Z., Wang, P., Zhu, Q., Xu, R., Song, J., Bi, X., Zhang, H., Zhang, M., Li, Y. K., Wu, Y., & Guo, D. (2024). [*DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models.*](https://arxiv.org/abs/2402.03300) The paper that introduced GRPO.
 [^deepseekr1]: DeepSeek-AI (2025). [*DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning.*](https://arxiv.org/abs/2501.12948)
 [^first]: The multilayer perceptron was built in [the first post in this series]({% post_url 2026-04-07-MachineLearningBeginning %}).
 

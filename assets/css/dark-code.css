@@ -155,3 +155,14 @@ figure:has(> pre.mermaid) {
 .aside-box p {
   margin: 0 0 0.75rem;
 }
+
+/* the theme's :target:before offset adds a full-width block in front of the
+   target, which splits a line when the target is in the text (footnote
+   back-links land on the sup). scroll-padding-top gives the same
+   clearance under the fixed navbar without changing layout. */
+:target:before {
+  content: none;
+}
+html {
+  scroll-padding-top: 4rem;
+}

@@ -66,6 +66,12 @@ pre.mermaid {
   border: none;
   text-align: center;
 }
+/* the theme's figure grid (justify-content: center) sizes its column to the
+   content; a diagram with a short caption then collapses to the SVG's 300px
+   default width. Stretch the column for figures that hold a diagram. */
+figure:has(> pre.mermaid) {
+  justify-content: stretch;
+}
 
 .highlight pre.lineno {
   color: rgba(226, 232, 240, 0.35);

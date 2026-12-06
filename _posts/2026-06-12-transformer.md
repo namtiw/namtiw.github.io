@@ -25,12 +25,11 @@ $$\text{output} = \text{LayerNorm}\left(x + \text{Sublayer}(x)\right)$$
 Residual connections, the $x  + $ term[^resnet], the operation of adding the input back to the output allows the model to use gradients from deeper in the stack to apply meaningful updates during gradient descent. Layer normalization[^layernorm] transform the output of a layer such that its mean is 0 and variance 1. Scaling numbers into this range keeps the activation function, softmax in this case, out of the regions with really low gradient values.
 
 
-<div class="collapsiblecontainer">
-<div class="collapsibleheader"><span>+ </span>Post-norm and pre-norm</div>
-<div class="collapsiblecontent" markdown="1">
+<aside class="aside-box" markdown="1">
+<p class="aside-label">Post-norm and pre-norm</p>
+
 The formula above applies the normalization after the residual addition, referred to as post-norm. $x + \text{Sublayer}(\text{LayerNorm}(x))$, pre-norm, is adding the residual input to normalized output of a layer. Post norm produces disproportionately large gradients during initialization [^xiong]. The Transformer paper uses a learning rate warmup schedule during training to combat this issue. The implementation later in this post uses pre-norm which does not have this limitation.
-</div>
-</div>
+</aside>
 
 
 Attention scores are scaled by $\sqrt{d_k}$ before the softmax to solve for the same issue:
@@ -256,14 +255,13 @@ flowchart TB
 
 As alluded to above for the autregressive task, The **training** objective is next-token prediction: given a sequence, predict the token that follows at every position at once. The causal mask allows processing multiple input tokens in one forward pass of the network. The next-token prediction objective generalizes across code generation, language translation and arithmetic given enough training examples for each type of task. Predicting the next token well enough, over a large enough corpus, requires learning whatever structure the corpus contains. In order to use this model as a chatbot/assistant, **Post-training**, the trained base model undergoes supervised fine-tuning on curated examples, reinforcement learning from feedback, and a, a system prompt, which is simply tokens prepended to the contextthat nudges the model towards a desired output. ChatGPT and Gemini are examples of these base LLMs plus additional layers and post-training.
 
-<div class="collapsiblecontainer">
-<div class="collapsibleheader"><span>+ </span>Reasoning models, and what a "high effort" setting on a chatbot (likely) does?</div>
-<div class="collapsiblecontent" markdown="1">
+<aside class="aside-box" markdown="1">
+<p class="aside-label">Reasoning models, and what a "high effort" setting on a chatbot (likely) does?</p>
+
 A base model trained only on next-token prediction imitates its training corpus. In order to improve a model's reasoning capabilities and getting it to solve complex problems reliably takes a second training stage, reinforcement learning[^deepseekr1]. The model is given a problem, allowed to sample a complete response from its own output distribution, the response is scored and model weights updated such that desired behaviour lead to higher scores and become more likely. The score comes either from a reward model trained on human preference comparisons between pairs of responses[^ouyang], or, for domains where correctness can be checked mechanically, from the check itself, unit tests passing or a math answer matching. Thus, modern language models perform well at tasks whose output correctness can be verified objectively.
 
 From the reinforcement learning, a reasoning model learns to spend tokens before committing to an answer. It spends tokens to: restate the problem, break it into parts, work through them, notice a contradiction and backtrack. These intermediate tokens are ordinary generated tokens, produced by the model. An "effort" or "thinking budget" control is a dial on how many of the tokens the model may spend before it has to answer. When set to high, the model explores more of that intermediate work and usually does better on problems that decompose into steps; turned down, it answers sooner and costs less. Most modern harnesses around base models (think Claude code) are not open-sourced hence, in lieu of implementation details this is an educated guess as to how the effort dial actually works.
-</div>
-</div>
+</aside>
 
 ## Implementing it in JAX
 

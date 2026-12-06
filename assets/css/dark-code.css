@@ -126,3 +126,32 @@ figure:has(> pre.mermaid) {
     max-width: 1020px;
   }
 }
+
+/* Aside boxes: optional tangents in posts, always visible. Markup:
+   <aside class="aside-box" markdown="1">
+   <p class="aside-label">Title</p>
+
+   markdown content...
+   </aside> */
+.aside-box {
+  background: #111C30;
+  border-left: 3px solid #38BDF8;
+  border-radius: 0 6px 6px 0;
+  padding: 0.75rem 1rem 0.1rem;
+  margin: 1.5rem 0;
+  font-size: 0.95em;
+}
+.aside-box .aside-label {
+  font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #38BDF8;
+  margin: 0 0 0.4rem;
+}
+.aside-box .aside-label::before {
+  content: "Aside \00B7  ";
+}
+/* the theme gives every p a 1.875rem top and bottom margin */
+.aside-box p {
+  margin: 0 0 0.75rem;
+}

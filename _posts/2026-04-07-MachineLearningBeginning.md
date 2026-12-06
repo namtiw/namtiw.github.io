@@ -31,27 +31,25 @@ flowchart LR
 
 The next few posts are my working notes from building a decoder only Transformer in JAX[^karpathy]. I am not writing as an expert; these posts exist because implementing something from scratch is how I understand it, and this series is the record of that pedagogical exercise. The goal is to implement the architecture behind most modern LLMs starting from basic math and computer science principles, and along the way reason about how these networks are designed and what learning actually looks like inside them. To follow along, a basic understanding of linear algebra (matrix multiplication), calculus (gradients and partial derivatives), and Python programming is a prerequisite; no prior knowledge of machine learning is required.
 
-<div class="collapsiblecontainer">
-<div class="collapsibleheader"><span>+ </span>A note on terminology: model, network, LLM</div>
-<div class="collapsiblecontent" markdown="1">
+<aside class="aside-box" markdown="1">
+<p class="aside-label">A note on terminology: model, network, LLM</p>
+
 These posts use the terms *model*, *network*, and *LLM* somewhat interchangeably. Strictly speaking, the network is the architecture: the graph of operations together with its parameter slots. A model is a network combined with a specific set of learned parameter values. An LLM (large language model) is a model with a Transformer architecture whose parameters were trained on large text corpora.
-</div>
-</div>
+</aside>
 
 ## Perceptron, the first learning machine
 
 The Perceptron, introduced by Frank Rosenblatt in 1958[^rosenblatt], is a binary classifier. He developed an iterative learning algorithm which _trains_ the network on a set of datapoints such that, when given an unseen example, the network produces the expected result, eliminating the need to encode every possible example and its outcome[^cornell]. In fact, starting from an arbitrary initial state, the algorithm is guaranteed to eventually converge to a solution that classifies 100% of the examples correctly, given such a solution exists[^novikoff].
 
-<div class="collapsiblecontainer">
-<div class="collapsibleheader"><span>+ </span>Historical context: from hand-coded rules to learned weights</div>
-<div class="collapsiblecontent" markdown="1">
+<aside class="aside-box" markdown="1">
+<p class="aside-label">Historical context: from hand-coded rules to learned weights</p>
+
 The perceptron was not the first mathematical model of a neuron. Warren McCulloch and Walter Pitts published one in 1943, but their neurons had fixed, hand-set connections. Rosenblatt's contribution at Cornell Aeronautical Laboratory was a working system that acquired its parameters from labelled examples[^brenndoerfer].
 
 The urgency and funding came from the Cold War[^coldwar]. Military agencies wanted machines that could pick out aircraft or tanks in aerial photographs without teams of human analysts, and a pattern recognizer that adapts from examples promised exactly that. The contrast with the programming practice of the day was stark: an optical character recognizer, for instance, was built from hand-crafted rules about the loops and strokes of each letter. The perceptron replaced rule writing with data curation: instead of coding the rules, an engineer supplies labelled examples and lets the algorithm assign the feature weights. 
 
 The design borrowed loosely from biology: a neuron collects signals through its dendrites and fires down its axon once the combined stimulation crosses a threshold. The weighted sum and the step function are analogous.
-</div>
-</div>
+</aside>
 
 ### Problem statement
 
@@ -240,12 +238,11 @@ Non-linearity in the network's representation is necessary to solve richer probl
 
 There are two levers to pull: adding more layers to the network and increasing the number of neurons per layer.
 
-<div class="collapsiblecontainer">
-<div class="collapsibleheader"><span>+ </span>What is a neuron?</div>
-<div class="collapsiblecontent" markdown="1">
+<aside class="aside-box" markdown="1">
+<p class="aside-label">What is a neuron?</p>
+
 A neuron (also called a unit or node) is the smallest building block of a network: it computes a weighted sum of its inputs, adds a bias, and applies an activation function, as in equation (2). A layer is a set of neurons that read the same inputs; in the matrix form of equation (6), each neuron is one row of $W$. The name is a loose biological metaphor and carries no further meaning here.
-</div>
-</div>
+</aside>
 
 <pre class="mermaid">
 %%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 90}}}%%
@@ -291,12 +288,11 @@ Hence, the partial derivative of the loss with respect to each weight gives the 
 [JAX](https://docs.jax.dev/en/latest/) is a Python framework which makes developing new network architectures and training them easier by abstracting away tedious parts like handrolling gradient calculations at each layer and weight updates.
 
 <!-- TODO: maybe uncomment
-<div class="collapsiblecontainer">
-<div class="collapsibleheader"><span>+ </span>Why JAX over PyTorch?</div>
-<div class="collapsiblecontent" markdown="1">
+<aside class="aside-box" markdown="1">
+<p class="aside-label">Why JAX over PyTorch?</p>
+
 Both frameworks take care of the two genuinely tedious parts of deep learning, computing gradients automatically and running array math on accelerators. The difference lies in how much they manage for you. PyTorch wraps layers, parameter state, and training utilities into `nn.Module` objects that track everything behind the scenes. Working in JAX feels closer to working in NumPy. Parameters are ordinary data structures that you create and pass around yourself, and a model is a plain function that maps parameters and inputs to outputs. Since the goal of this exercise is to see every moving part, that explicitness is a feature rather than a burden, and it leaves room for more control once the networks get complicated. It also means there are fewer places for surprising behavior to hide. Pitfalls like the `keepdims` dilemma in reduction operations do not disappear, but they live in code you wrote and can inspect, instead of surfacing as silent training bugs somewhere inside a framework module.
-</div>
-</div>
+</aside>
 -->
 ### Implementation and Training
 

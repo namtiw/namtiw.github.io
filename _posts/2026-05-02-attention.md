@@ -211,17 +211,16 @@ $c_i$ replaces the static $c$ in equation (2), $h_i^{dec} = f\left(h_{i-1}^{dec}
 
 The interesting object here is the intermediate matrix $\alpha$: one row per output word, one column per input word. When represented as a grid, it shows which source words the model looked at to produce each target word. Bahdanau et al. demonstrated that a network trained only on sentence pairs learns something recognisable as word alignment, without ever being told what alignment is.
 
-<div class="collapsiblecontainer">
-<div class="collapsibleheader"><span>+ </span>Softmax</div>
-<div class="collapsiblecontent" markdown="1">
+<aside class="aside-box" markdown="1">
+<p class="aside-label">Softmax</p>
+
 Softmax is a function that converts a vector of arbitrary real-valued scores into a probability distribution. For a vector $z$ of length $n$:
 
 $$\text{softmax}(z)_i = \frac{e^{z_i}}{\sum_{j=1}^n e^{z_j}}$$
 
 Two notable properties: every output is strictly positive, and all outputs sum to exactly 1. Together these make the output a valid probability distribution over the $n$ inputs, and with more than one input each individual weight is strictly less than 1. Therefore, softmax is useful here: given a set of scores, it turns them into weights that can be used to compute a weighted average,as done in equation (5) above. Softmax turns a set of numbers into a probability distribution, wherein an outlier maximum value will have its probability close to 1 and closer probability values if the set has values in a small range. Hence it is called a "soft"max.
 
-</div>
-</div>
+</aside>
 
 ### Carving attention out
 The $\alpha$ matrix generated above using alignment check, then blend mechanism is useful as a standalone primitive, independent of the RNN it lives inside above. 

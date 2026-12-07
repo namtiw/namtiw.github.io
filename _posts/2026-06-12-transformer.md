@@ -295,8 +295,8 @@ A `Transformer` layer maps a `(B, L, E)` input to a `(B, L, E)` output. After th
 - Decoder only for autoregressive generation.
 
 <figure>
-<img src="/assets/img/three-transformers.png" alt="Three technical drawings side by side in the same line-art style: William Stanley's 1886 induction coil patent figure, the patent drawing of the Optimus Prime toy in robot form, and the decoder-only stack from this post drawn as a numbered patent figure">
-<figcaption markdown="1">Transformer is a loaded term now. <br/>Left, W. Stanley Jr., *Induction Coil*, [US 349,611](https://commons.wikimedia.org/wiki/File:StanleyTransformer2.png) (1886). Centre, H. Obara, reconfigurable toy assembly, [US 4,516,948](https://commons.wikimedia.org/wiki/File:Optimus_Prime_patent.png) (filed 1984). Right, "Attention is all you need", 2017
+<img src="/assets/img/three-transformers.png" alt="Three technical drawings side by side in the same line-art style: William Stanley's 1886 induction coil patent figure, the patent drawing of the Optimus Prime toy in robot form, and Figure 1 of Attention Is All You Need, the encoder-decoder Transformer architecture">
+<figcaption markdown="1">Transformer is a loaded term now. <br/>Left, W. Stanley Jr., *Induction Coil*, [US 349,611](https://commons.wikimedia.org/wiki/File:StanleyTransformer2.png) (1886). Centre, H. Obara, reconfigurable toy assembly, [US 4,516,948](https://commons.wikimedia.org/wiki/File:Optimus_Prime_patent.png) (filed 1984). Right, Vaswani et al., *Attention Is All You Need*, [Figure 1](https://arxiv.org/abs/1706.03762) (2017).
 </figcaption>
 </figure>
 

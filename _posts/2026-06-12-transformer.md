@@ -2,7 +2,7 @@
 layout: post
 title: Assembling the Transformer
 subtitle: 
-thumbnail-img: /assets/img/ml.jpg
+thumbnail-img: /assets/img/transformer_thumbnail.jpeg
 mathjax: true
 mermaid: true
 published: false

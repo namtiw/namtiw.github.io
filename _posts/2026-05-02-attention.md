@@ -3,7 +3,6 @@ layout: post
 title: Implementing Attention in JAX
 subtitle: How language models learn to look back
 thumbnail-img: /assets/img/attention_thumbnail.jpeg
-cover-img: /assets/img/attention_cover.jpeg
 mathjax: true
 mermaid: true
 published: false

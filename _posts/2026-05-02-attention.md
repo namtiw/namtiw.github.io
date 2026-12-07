@@ -348,3 +348,4 @@ self_attended = model(sequence, sequence)   # (5, 12), self-attention
 [^luong]: Luong, M.-T., Pham, H., & Manning, C. D. (2015). [*Effective Approaches to Attention-based Neural Machine Translation.*](https://arxiv.org/abs/1508.04025) Conference on Empirical Methods in Natural Language Processing (EMNLP). Compares dot product, bilinear and additive scoring functions.
 [^vaswani]: Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., & Polosukhin, I. (2017). [*Attention Is All You Need.*](https://arxiv.org/abs/1706.03762) Advances in Neural Information Processing Systems (NeurIPS). For a highly visual walkthrough of the resulting architecture, see [Jay Alammar's *The Illustrated Transformer*](https://jalammar.github.io/illustrated-transformer/).
 [^flax]: [Flax documentation](https://flax.readthedocs.io/en/stable/key_concepts.html)
+Generated the thumbnail image using Google's Gemini.

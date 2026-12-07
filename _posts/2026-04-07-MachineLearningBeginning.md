@@ -415,3 +415,4 @@ Recent Anthropic research[^anthropic] found that Claude spontaneously develops a
 [^bronx]: Both attended the Bronx High School of Science, one year apart. See [Frank Rosenblatt](https://en.wikipedia.org/wiki/Frank_Rosenblatt), Wikipedia.
 [^minsky]: Minsky, M., & Papert, S. (1969). *Perceptrons: An Introduction to Computational Geometry*. MIT Press.
 [^goodfellow]: Goodfellow, I., Bengio, Y., & Courville, A. (2016). [Deep Learning](https://www.deeplearningbook.org/). MIT Press. Chapters 6 and 8 cover loss functions and the optimization difficulties of deep models.
+Generated the thumbnail image using Google's Gemini.

@@ -11,17 +11,23 @@
     // millisecond would otherwise share an id and one would take the other's styles
     deterministicIds: true,
     theme: "base",
+    // Catppuccin Mocha. Node colours per role come from the classDefs in
+    // each post: fill = accent mixed 22% over base, stroke = accent, text = text.
+    fontFamily: "Open Sans, sans-serif",
     themeVariables: {
       darkMode: true,
-      background: "#0F172A",
-      primaryColor: "#16233B",
-      primaryTextColor: "#E2E8F0",
-      primaryBorderColor: "#38BDF8",
-      lineColor: "#38BDF8",
-      secondaryColor: "#1E293B",
-      tertiaryColor: "#111C30",
+      background: "#1E1E2E",          // base
+      primaryColor: "#313244",        // surface0
+      primaryTextColor: "#CDD6F4",    // text
+      primaryBorderColor: "#89B4FA",  // blue
+      lineColor: "#9399B2",           // overlay2
+      secondaryColor: "#45475A",      // surface1
+      tertiaryColor: "#181825",       // mantle
+      clusterBkg: "#181825",          // mantle
+      clusterBorder: "#45475A",       // surface1
+      titleColor: "#CDD6F4",
       // arrow labels otherwise sit on black boxes against the dark page
-      edgeLabelBackground: "#0F172A",
+      edgeLabelBackground: "#1E1E2E",
       fontFamily: "Open Sans, sans-serif",
       fontSize: "18px"
     },

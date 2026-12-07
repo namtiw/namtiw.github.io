@@ -26,10 +26,10 @@ flowchart TB
     H1 & H2 & H3 --> O1(("f")) --> O2["y′"]
   end
   PRIM -. "each f is one perceptron" .-> NET
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef math fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef act fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff
-  classDef out fill:#4c0519,stroke:#f43f5e,stroke-width:1.5px,color:#f8fafc
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef math fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef act fill:#363f5b,stroke:#89b4fa,stroke-width:2px,color:#cdd6f4
+  classDef out fill:#4d3649,stroke:#f38ba8,stroke-width:1.5px,color:#cdd6f4
   class X1,X2,I1,I2 input
   class SUM math
   class ACT,H1,H2,H3,O1 act
@@ -48,29 +48,29 @@ Neural networks are graphs of weight matrices, and they work best on numerical r
 
 $$
 \begin{array}{r}
-{\color{#F59E0B}\text{all}} \\
-{\color{#F59E0B}\text{attention}} \\
+{\color{#FAB387}\text{all}} \\
+{\color{#FAB387}\text{attention}} \\
 \vdots \\
-{\color{#F59E0B}\text{is}} \\
+{\color{#FAB387}\text{is}} \\
 \vdots \\
-{\color{#F59E0B}\text{need}} \\
+{\color{#FAB387}\text{need}} \\
 \text{river} \\
 \vdots \\
-{\color{#F59E0B}\text{you}} \\
+{\color{#FAB387}\text{you}} \\
 \text{zebra}
 \end{array}
 \left[
 \overbrace{
 \begin{array}{ccccc}
-{\color{#F59E0B}0.77} & {\color{#F59E0B}0.35} & {\color{#F59E0B}-0.28} & {\color{#F59E0B}\cdots} & {\color{#F59E0B}0.60} \\
-{\color{#F59E0B}0.21} & {\color{#F59E0B}-1.04} & {\color{#F59E0B}0.66} & {\color{#F59E0B}\cdots} & {\color{#F59E0B}0.87} \\
+{\color{#FAB387}0.77} & {\color{#FAB387}0.35} & {\color{#FAB387}-0.28} & {\color{#FAB387}\cdots} & {\color{#FAB387}0.60} \\
+{\color{#FAB387}0.21} & {\color{#FAB387}-1.04} & {\color{#FAB387}0.66} & {\color{#FAB387}\cdots} & {\color{#FAB387}0.87} \\
 \vdots & \vdots & \vdots & & \vdots \\
-{\color{#F59E0B}-0.53} & {\color{#F59E0B}0.12} & {\color{#F59E0B}1.41} & {\color{#F59E0B}\cdots} & {\color{#F59E0B}-0.09} \\
+{\color{#FAB387}-0.53} & {\color{#FAB387}0.12} & {\color{#FAB387}1.41} & {\color{#FAB387}\cdots} & {\color{#FAB387}-0.09} \\
 \vdots & \vdots & \vdots & & \vdots \\
-{\color{#F59E0B}0.31} & {\color{#F59E0B}-0.45} & {\color{#F59E0B}0.08} & {\color{#F59E0B}\cdots} & {\color{#F59E0B}1.12} \\
+{\color{#FAB387}0.31} & {\color{#FAB387}-0.45} & {\color{#FAB387}0.08} & {\color{#FAB387}\cdots} & {\color{#FAB387}1.12} \\
 0.44 & 0.19 & -0.87 & \cdots & 0.05 \\
 \vdots & \vdots & \vdots & & \vdots \\
-{\color{#F59E0B}-0.72} & {\color{#F59E0B}0.63} & {\color{#F59E0B}0.24} & {\color{#F59E0B}\cdots} & {\color{#F59E0B}-0.31} \\
+{\color{#FAB387}-0.72} & {\color{#FAB387}0.63} & {\color{#FAB387}0.24} & {\color{#FAB387}\cdots} & {\color{#FAB387}-0.31} \\
 -0.16 & 0.92 & 0.33 & \cdots & -0.41
 \end{array}
 }^{d_{model}\ \text{columns}}
@@ -111,16 +111,16 @@ flowchart TB
   Y3["y₃ = es"] --> F
   C ==> F
   F --> H4(("h₄ᵈᵉᶜ")) --> Y4["y₄ = todo"]
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef enc fill:#1e293b,stroke:#818cf8,stroke-width:1.5px,color:#f8fafc
-  classDef dec fill:#312e81,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef ctx fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
-  classDef out fill:#4c0519,stroke:#f43f5e,stroke-width:1.5px,color:#f8fafc
-  classDef math fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef act fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff
-  classDef q fill:#4c1d95,stroke:#a855f7,stroke-width:2px,color:#ffffff
-  classDef k fill:#065f46,stroke:#34d399,stroke-width:2px,color:#ffffff
-  classDef v fill:#831843,stroke:#f43f5e,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef enc fill:#314358,stroke:#74c7ec,stroke-width:1.5px,color:#cdd6f4
+  classDef dec fill:#3f415c,stroke:#b4befe,stroke-width:1.5px,color:#cdd6f4
+  classDef ctx fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
+  classDef out fill:#4d3649,stroke:#f38ba8,stroke-width:1.5px,color:#cdd6f4
+  classDef math fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef act fill:#363f5b,stroke:#89b4fa,stroke-width:2px,color:#cdd6f4
+  classDef q fill:#443c5a,stroke:#cba6f7,stroke-width:2px,color:#cdd6f4
+  classDef k fill:#3c4947,stroke:#a6e3a1,stroke-width:2px,color:#cdd6f4
+  classDef v fill:#4b3b4a,stroke:#eba0ac,stroke-width:2px,color:#cdd6f4
   class E1,E2,E5,ED enc
   class C ctx
   class H3,H4 dec
@@ -180,16 +180,16 @@ flowchart TB
   A --> C4["context c₄ = Σⱼ α₄ⱼ hⱼᵉⁿᶜ<br/>equation (5)"]
   E -. "weighted" .-> C4
   C4 --> H4("h₄ᵈᵉᶜ → todo")
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef enc fill:#1e293b,stroke:#818cf8,stroke-width:1.5px,color:#f8fafc
-  classDef dec fill:#312e81,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef ctx fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
-  classDef out fill:#4c0519,stroke:#f43f5e,stroke-width:1.5px,color:#f8fafc
-  classDef math fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef act fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff
-  classDef q fill:#4c1d95,stroke:#a855f7,stroke-width:2px,color:#ffffff
-  classDef k fill:#065f46,stroke:#34d399,stroke-width:2px,color:#ffffff
-  classDef v fill:#831843,stroke:#f43f5e,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef enc fill:#314358,stroke:#74c7ec,stroke-width:1.5px,color:#cdd6f4
+  classDef dec fill:#3f415c,stroke:#b4befe,stroke-width:1.5px,color:#cdd6f4
+  classDef ctx fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
+  classDef out fill:#4d3649,stroke:#f38ba8,stroke-width:1.5px,color:#cdd6f4
+  classDef math fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef act fill:#363f5b,stroke:#89b4fa,stroke-width:2px,color:#cdd6f4
+  classDef q fill:#443c5a,stroke:#cba6f7,stroke-width:2px,color:#cdd6f4
+  classDef k fill:#3c4947,stroke:#a6e3a1,stroke-width:2px,color:#cdd6f4
+  classDef v fill:#4b3b4a,stroke:#eba0ac,stroke-width:2px,color:#cdd6f4
   class H3 dec
   class E enc
   class S,A math
@@ -233,16 +233,16 @@ flowchart TB
   Q & K --> S["Q Kᵀ: scores<br/>(n × m)"]
   S -->|"softmax over each row"| W["weights<br/>(n × m)"]
   W & V --> O["weights × V: context<br/>(n × dᵥ)"]
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef enc fill:#1e293b,stroke:#818cf8,stroke-width:1.5px,color:#f8fafc
-  classDef dec fill:#312e81,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef ctx fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
-  classDef out fill:#4c0519,stroke:#f43f5e,stroke-width:1.5px,color:#f8fafc
-  classDef math fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef act fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff
-  classDef q fill:#4c1d95,stroke:#a855f7,stroke-width:2px,color:#ffffff
-  classDef k fill:#065f46,stroke:#34d399,stroke-width:2px,color:#ffffff
-  classDef v fill:#831843,stroke:#f43f5e,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef enc fill:#314358,stroke:#74c7ec,stroke-width:1.5px,color:#cdd6f4
+  classDef dec fill:#3f415c,stroke:#b4befe,stroke-width:1.5px,color:#cdd6f4
+  classDef ctx fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
+  classDef out fill:#4d3649,stroke:#f38ba8,stroke-width:1.5px,color:#cdd6f4
+  classDef math fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef act fill:#363f5b,stroke:#89b4fa,stroke-width:2px,color:#cdd6f4
+  classDef q fill:#443c5a,stroke:#cba6f7,stroke-width:2px,color:#cdd6f4
+  classDef k fill:#3c4947,stroke:#a6e3a1,stroke-width:2px,color:#cdd6f4
+  classDef v fill:#4b3b4a,stroke:#eba0ac,stroke-width:2px,color:#cdd6f4
   class HD dec
   class HE enc
   class Q q
@@ -271,16 +271,16 @@ flowchart TB
   X -->|"× W_K"| K["K<br/>(n × dₖ)"]
   X -->|"× W_V"| V["V<br/>(n × dᵥ)"]
   Q & K & V ==> ATT["Attention(Q, K, V), equation (6)<br/>(n × dᵥ)"]
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef enc fill:#1e293b,stroke:#818cf8,stroke-width:1.5px,color:#f8fafc
-  classDef dec fill:#312e81,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef ctx fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
-  classDef out fill:#4c0519,stroke:#f43f5e,stroke-width:1.5px,color:#f8fafc
-  classDef math fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef act fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff
-  classDef q fill:#4c1d95,stroke:#a855f7,stroke-width:2px,color:#ffffff
-  classDef k fill:#065f46,stroke:#34d399,stroke-width:2px,color:#ffffff
-  classDef v fill:#831843,stroke:#f43f5e,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef enc fill:#314358,stroke:#74c7ec,stroke-width:1.5px,color:#cdd6f4
+  classDef dec fill:#3f415c,stroke:#b4befe,stroke-width:1.5px,color:#cdd6f4
+  classDef ctx fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
+  classDef out fill:#4d3649,stroke:#f38ba8,stroke-width:1.5px,color:#cdd6f4
+  classDef math fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef act fill:#363f5b,stroke:#89b4fa,stroke-width:2px,color:#cdd6f4
+  classDef q fill:#443c5a,stroke:#cba6f7,stroke-width:2px,color:#cdd6f4
+  classDef k fill:#3c4947,stroke:#a6e3a1,stroke-width:2px,color:#cdd6f4
+  classDef v fill:#4b3b4a,stroke:#eba0ac,stroke-width:2px,color:#cdd6f4
   class X input
   class Q q
   class K k

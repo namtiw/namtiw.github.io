@@ -107,18 +107,18 @@ navbar-var-length: false
 
 # Personalize the colours in your website. Colour values can be any valid CSS colour
 
-# THEME: Modern Dark Dev
-page-col: '#0F172A'
-text-col: '#E2E8F0'
-link-col: '#38BDF8'
-hover-col: '#7DD3FC'
-navbar-col: '#0B1220'
-navbar-text-col: '#E2E8F0'
-navbar-border-col: '#1E293B'
-footer-col: '#0B1220'
-footer-text-col: '#94A3B8'
-footer-link-col: '#CBD5E1'
-footer-hover-col: '#38BDF8'
+# THEME: Catppuccin Mocha (https://catppuccin.com/palette), roles from its style guide
+page-col: '#1E1E2E'          # base
+text-col: '#CDD6F4'          # text
+link-col: '#89B4FA'          # blue
+hover-col: '#B4BEFE'         # lavender
+navbar-col: '#181825'        # mantle
+navbar-text-col: '#CDD6F4'   # text
+navbar-border-col: '#313244' # surface0
+footer-col: '#181825'        # mantle
+footer-text-col: '#A6ADC8'   # subtext0
+footer-link-col: '#BAC2DE'   # subtext1
+footer-hover-col: '#89B4FA'  # blue
 
 # Alternatively, the navbar, footer, and page background can be set to an image
 # instead of colour

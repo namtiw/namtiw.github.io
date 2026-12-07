@@ -34,11 +34,11 @@ flowchart TB
   TGT ==> DEC
   EFF ==>|"encoder output"| DCA
   DFF ==> OUT["Linear to vocabulary<br/>→ next target token"]
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
-  classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef attn fill:#443c5a,stroke:#cba6f7,stroke-width:1.5px,color:#cdd6f4
+  classDef norm fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef ff fill:#3c4947,stroke:#a6e3a1,stroke-width:1.5px,color:#cdd6f4
+  classDef out fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
   class SRC,TGT input
   class ESA,DSA attn
   class DCA norm
@@ -79,11 +79,11 @@ flowchart TB
   H["input sequence<br/>(n × d_model)"] ==> A1["head₁<br/>(n × dₖ)"] & A2["head₂<br/>(n × dₖ)"] & A3["…"] & A4["headₕ<br/>(n × dₖ)"]
   A1 & A2 & A3 & A4 ==> CAT["concatenate<br/>(n × d_model)"]
   CAT ==> WO["× W_O"] ==> OUT["output<br/>(n × d_model)"]
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
-  classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef attn fill:#443c5a,stroke:#cba6f7,stroke-width:1.5px,color:#cdd6f4
+  classDef norm fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef ff fill:#3c4947,stroke:#a6e3a1,stroke-width:1.5px,color:#cdd6f4
+  classDef out fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
   class H input
   class A1,A2,A3,A4 attn
   class CAT,WO norm
@@ -101,18 +101,18 @@ In the Self-attention primitive, as built so far, tokens at every position atten
 $$
 \underbrace{
 \begin{bmatrix}
-s_{11} & {\color{#F59E0B}-\infty} & {\color{#F59E0B}-\infty} & {\color{#F59E0B}-\infty} \\
-s_{21} & s_{22} & {\color{#F59E0B}-\infty} & {\color{#F59E0B}-\infty} \\
-s_{31} & s_{32} & s_{33} & {\color{#F59E0B}-\infty} \\
+s_{11} & {\color{#FAB387}-\infty} & {\color{#FAB387}-\infty} & {\color{#FAB387}-\infty} \\
+s_{21} & s_{22} & {\color{#FAB387}-\infty} & {\color{#FAB387}-\infty} \\
+s_{31} & s_{32} & s_{33} & {\color{#FAB387}-\infty} \\
 s_{41} & s_{42} & s_{43} & s_{44}
 \end{bmatrix}
 }_{\text{masked scores}}
 \;\xrightarrow{\;\text{softmax by row}\;}\;
 \underbrace{
 \begin{bmatrix}
-1 & {\color{#F59E0B}0} & {\color{#F59E0B}0} & {\color{#F59E0B}0} \\
-\alpha_{21} & \alpha_{22} & {\color{#F59E0B}0} & {\color{#F59E0B}0} \\
-\alpha_{31} & \alpha_{32} & \alpha_{33} & {\color{#F59E0B}0} \\
+1 & {\color{#FAB387}0} & {\color{#FAB387}0} & {\color{#FAB387}0} \\
+\alpha_{21} & \alpha_{22} & {\color{#FAB387}0} & {\color{#FAB387}0} \\
+\alpha_{31} & \alpha_{32} & \alpha_{33} & {\color{#FAB387}0} \\
 \alpha_{41} & \alpha_{42} & \alpha_{43} & \alpha_{44}
 \end{bmatrix}
 }_{\text{attention weights, rows sum to 1}}
@@ -160,11 +160,11 @@ flowchart TB
     R1 -. residual .-> R2
   end
   BLK ==> FN["Final LayerNorm"] ==> UNEMB["Linear to vocabulary"] ==> LOG["Logits: one score per<br/>vocabulary token, per position"]
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
-  classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef attn fill:#443c5a,stroke:#cba6f7,stroke-width:1.5px,color:#cdd6f4
+  classDef norm fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef ff fill:#3c4947,stroke:#a6e3a1,stroke-width:1.5px,color:#cdd6f4
+  classDef out fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
   class TOK,EMB,XB input
   class SA attn
   class N1,N2,R1,R2,FN norm
@@ -264,11 +264,11 @@ flowchart TB
   M -->|"weights (B, H, L, L)"| W["weights @ V"]
   P -->|"V, split the same way"| W
   W -->|"(B, H, L, H_dim), heads merged back to (B, L, E)"| O["out_proj"]
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
-  classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef attn fill:#443c5a,stroke:#cba6f7,stroke-width:1.5px,color:#cdd6f4
+  classDef norm fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef ff fill:#3c4947,stroke:#a6e3a1,stroke-width:1.5px,color:#cdd6f4
+  classDef out fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
   class X input
   class P,S,M,W attn
   class O out
@@ -323,11 +323,11 @@ flowchart TB
   MLP --> ADD2(("#43;"))
   ADD1 -. residual .-> ADD2
   ADD2 --> XOUT["output (B, L, E)"]
-  classDef input fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
-  classDef attn fill:#4c1d95,stroke:#a855f7,stroke-width:1.5px,color:#f8fafc
-  classDef norm fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f8fafc
-  classDef ff fill:#065f46,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
-  classDef out fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#ffffff
+  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
+  classDef attn fill:#443c5a,stroke:#cba6f7,stroke-width:1.5px,color:#cdd6f4
+  classDef norm fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
+  classDef ff fill:#3c4947,stroke:#a6e3a1,stroke-width:1.5px,color:#cdd6f4
+  classDef out fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
   class XIN,XOUT input
   class ATT attn
   class LN1,LN2,ADD1,ADD2 norm

@@ -276,8 +276,8 @@ flowchart LR
   B3 --> O
   classDef neuron font-size:22px
   class A1,A2,A3,A4,B1,B2,B3 neuron
-  linkStyle default stroke:#475569,stroke-width:1px
-  linkStyle 19 stroke:#F59E0B,stroke-width:3px
+  linkStyle default stroke:#585B70,stroke-width:1px
+  linkStyle 19 stroke:#FAB387,stroke-width:3px
 </pre>
 <figcaption>Two layers of neurons; every arrow carries one weight. The highlighted arrow is w₄₃.</figcaption>
 </figure>

@@ -5,7 +5,6 @@ subtitle: How language models learn to look back
 thumbnail-img: /assets/img/attention_thumbnail.jpeg
 mathjax: true
 mermaid: true
-published: false
 tags: [Machine-Learning, RNN, Attention, Self-attention, JAX]
 ---
 Most neural networks are built largely from the same primitive we saw in the [multilayer perceptron]({% post_url 2026-04-07-MachineLearningBeginning %}), a linear map followed by an activation. The architectures vary primarily in how these primitives are interconnected to achieve desired results. Convolutional neural networks[^lecun] wire it into filters that slide across an image, learning relationships between neighboring pixels, and reach human-level accuracy at image classification[^he]. This post develops the next building block of modern language models, Attention. True to the pedagogical bent of this series, it is developed here the way it emerged historically: as a fix for the limits of the architectures first applied to the sequence to sequence generation problem.

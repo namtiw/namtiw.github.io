@@ -5,7 +5,6 @@ subtitle:
 thumbnail-img: /assets/img/transformer_thumbnail.jpeg
 mathjax: true
 mermaid: true
-published: false
 tags: [Machine-Learning, Transformer, Self-attention, JAX]
 ---
 The [previous post]({% post_url 2026-05-02-attention %}) introduced self-attention: Queries, Keys, Values and a softmax. Self-attention enables the model to capture semantic correlation between far apart words, allowing longer inputs. That in turn makes a rich context available to predict the output tokens. Transformers, as introduced in "Attention is all you need"[^vaswani], followed an encoder-decoder architecture with residual connections.

@@ -6,7 +6,6 @@ thumbnail-img: /assets/img/ml.png
 cover-img: /assets/img/ml_cover_dark.png
 mathjax: true
 mermaid: true
-published: false
 tags: [Machine-Learning, Perceptron, Transformer, JAX]
 ---
 Traditional computer programming involves encoding real world problems into decision tree like representations in code. Such programs are deterministic, for a given input state the program follows the same route in the tree to get to identical output every time. Machine learning introduces the possibility of enabling computers to learn this decision tree given a set of curated input and output states (ignoring [unsupervised learning](https://en.wikipedia.org/wiki/Unsupervised_learning) to simplify here). At face value it is a steep promise, given enough data a computer is able to learn any decision tree and perform any real world task. In practice, for any problem worth solving, collecting the required labelled data and setting up a conducive learning architecture is non trivial. Neural networks are one such architecture: they have proven to be on par with or better than humans at image classification[^he], and the latest Transformer based networks match human performance on a range of language tasks when trained on very large text datasets[^gpt4].

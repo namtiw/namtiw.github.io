@@ -8,9 +8,6 @@ mermaid: true
 published: false
 tags: [Machine-Learning, Transformer, Self-attention, JAX]
 ---
-
-<!-- TODO: fix the captions -->
-
 The [previous post]({% post_url 2026-05-02-attention %}) introduced self-attention: Queries, Keys, Values and a softmax. Self-attention enables the model to capture semantic correlation between far apart words, allowing longer inputs. That in turn makes a rich context available to predict the output tokens. Transformers, as introduced in "Attention is all you need"[^vaswani], followed an encoder-decoder architecture with residual connections.
 
 ## Transformer encoder-decoder 
@@ -254,28 +251,6 @@ class MultiHeadAttention(nnx.Module):
 
     return attention_values
 ```
-
-<figure>
-<pre class="mermaid">
-flowchart TB
-  X["x (B, L, E)"] --> P["q_proj, k_proj, v_proj<br/>three E × E linear layers"]
-  P -->|"Q, K: split into H heads,<br/>(B, H, L, H_dim) each"| S["Q @ Kᵀ / √H_dim<br/>scores (B, H, L, L)"]
-  S --> M["causal mask, then softmax"]
-  M -->|"weights (B, H, L, L)"| W["weights @ V"]
-  P -->|"V, split the same way"| W
-  W -->|"(B, H, L, H_dim), heads merged back to (B, L, E)"| O["out_proj"]
-  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
-  classDef attn fill:#443c5a,stroke:#cba6f7,stroke-width:1.5px,color:#cdd6f4
-  classDef norm fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
-  classDef ff fill:#3c4947,stroke:#a6e3a1,stroke-width:1.5px,color:#cdd6f4
-  classDef out fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
-  class X input
-  class P,S,M,W attn
-  class O out
-</pre>
-<figcaption>Tensor shapes through <code>MultiHeadAttention</code>, with H heads of width H_dim = E / H.</figcaption>
-</figure>
-
 Hence, the Transformer takes the above Multi-Head Attention and combines it with Multilayer Perceptrons via layer normalizations and residual connections.
 
 ```python
@@ -310,32 +285,6 @@ class Transformer(nnx.Module):
     return mlp_output + x
 ```
 
-<figure>
-<pre class="mermaid">
-flowchart TB
-  XIN["x (B, L, E)"] --> LN1["ln1: LayerNorm"] --> ATT["MultiHeadAttention"] --> ADD1(("#43;"))
-  XIN -. residual .-> ADD1
-  ADD1 --> LN2["ln2: LayerNorm"] --> MLP
-  subgraph MLP["MLP"]
-    direction TB
-    W1["w1: Linear, E → d_ff"] --> RELU["ReLU"] --> W2["w2: Linear, d_ff → E"]
-  end
-  MLP --> ADD2(("#43;"))
-  ADD1 -. residual .-> ADD2
-  ADD2 --> XOUT["output (B, L, E)"]
-  classDef input fill:#384953,stroke:#94e2d5,stroke-width:1.5px,color:#cdd6f4
-  classDef attn fill:#443c5a,stroke:#cba6f7,stroke-width:1.5px,color:#cdd6f4
-  classDef norm fill:#313244,stroke:#7f849c,stroke-width:1.5px,color:#cdd6f4
-  classDef ff fill:#3c4947,stroke:#a6e3a1,stroke-width:1.5px,color:#cdd6f4
-  classDef out fill:#4e3f42,stroke:#fab387,stroke-width:2px,color:#cdd6f4
-  class XIN,XOUT input
-  class ATT attn
-  class LN1,LN2,ADD1,ADD2 norm
-  class W1,RELU,W2 ff
-</pre>
-<figcaption>The <code>Transformer</code> layer from the code above. Dotted lines are residual connections.</figcaption>
-</figure>
-
 
 A `Transformer` layer maps a `(B, L, E)` input to a `(B, L, E)` output. After the last layer, a final LayerNorm and a linear output head map each position's `E`-dimensional vector to `V` logits, where `V` is the vocabulary size: one score per token in the vocabulary, representing how likely that token is to come next.
 
@@ -366,4 +315,3 @@ Inspired by, Andrej Karpathy's [Let's build GPT: from scratch, in code, spelled 
 [^ouyang]: Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C., Mishkin, P., Zhang, C., Agarwal, S., Slama, K., Ray, A., et al. (2022). [*Training Language Models to Follow Instructions with Human Feedback.*](https://arxiv.org/abs/2203.02155) Advances in Neural Information Processing Systems (NeurIPS).
 [^deepseekr1]: DeepSeek-AI (2025). [*DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning.*](https://arxiv.org/abs/2501.12948)
 [^first]: The multilayer perceptron was built in [the first post in this series]({% post_url 2026-04-07-MachineLearningBeginning %}).
-

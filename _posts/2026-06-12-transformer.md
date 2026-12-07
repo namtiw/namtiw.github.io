@@ -177,7 +177,7 @@ As alluded to above, for the autoregressive task the **training** objective is n
 <aside class="aside-box" markdown="1">
 <p class="aside-label">Reasoning models, and what a "high effort" setting on a chatbot (likely) does?</p>
 
-A base model trained only on next-token prediction imitates its training corpus. In order to improve a model's reasoning capabilities and getting it to solve complex problems reliably takes a second training stage, reinforcement learning[^deepseekr1]. The model is given a problem, allowed to sample a complete response from its own output distribution, the response is scored and model weights updated such that desired behaviour lead to higher scores and become more likely. The score comes either from a reward model trained on human preference comparisons between pairs of responses[^ouyang], or, for domains where correctness can be checked mechanically, from the check itself, unit tests passing or a math answer matching. Thus, modern language models perform well at tasks whose output correctness can be verified objectively.
+A base model trained only on next-token prediction imitates its training corpus. In order to improve a model's reasoning capabilities and getting it to solve complex problems reliably takes a second training stage, reinforcement learning[^deepseekr1]. The model is given a problem, allowed to sample a complete response from its own output distribution, the response is scored and model weights updated such that responses with higher scores become more likely. The score comes either from a reward model trained on human preference comparisons between pairs of responses[^ouyang], or, for domains where correctness can be checked mechanically, from the check itself, unit tests passing or a math answer matching. Thus, modern language models perform well at tasks whose output correctness can be verified objectively.
 
 From the reinforcement learning, a reasoning model learns to spend tokens before committing to an answer. It spends tokens to: restate the problem, break it into parts, work through them, notice a contradiction and backtrack. These intermediate tokens are ordinary generated tokens, produced by the model. An "effort" or "thinking budget" control is a dial on how many of the tokens the model may spend before it has to answer. When set to high, the model explores more of that intermediate work and usually does better on problems that decompose into steps; turned down, it answers sooner and costs less. Most modern harnesses around base models are not open-sourced hence, in lieu of implementation details this is an educated guess as to how the effort dial actually works.
 </aside>
@@ -225,8 +225,8 @@ class MultiHeadAttention(nnx.Module):
     values = values.reshape(B, L, self.n_heads, self.head_dim)
 
     # Reshaping so the operations are carried over each token embedding
-    # dimension(3), for each token in the sequence (1), for each attention
-    # head (2), for each batch input token sequences (0)
+    # dimension(3), for each token in the sequence (2), for each attention
+    # head (1), for each batch input token sequences (0)
     # could use swapaxes here as well; the following reads better to me
     queries = queries.transpose(0, 2, 1, 3)
     keys = keys.transpose(0, 2, 1, 3)
@@ -305,7 +305,7 @@ A `Transformer` layer maps a `(B, L, E)` input to a `(B, L, E)` output. After th
 Inspired by, Andrej Karpathy's [Let's build GPT: from scratch, in code, spelled out](https://youtu.be/kCc8FmEb1nY) builds an equivalent model in PyTorch, Harvard NLP's [The Annotated Transformer](http://nlp.seas.harvard.edu/annotated-transformer/) annotates the original paper with running code, and the [Transformer Explainer](https://poloclub.github.io/transformer-explainer/) runs a real GPT-2 in the browser.
 
 [^vaswani]: Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., & Polosukhin, I. (2017). [*Attention Is All You Need.*](https://arxiv.org/abs/1706.03762) Advances in Neural Information Processing Systems (NeurIPS). For a highly visual walkthrough of the architecture, see [Jay Alammar's *The Illustrated Transformer*](https://jalammar.github.io/illustrated-transformer/).
-[^resnet]: He, K., Zhang, X., Ren, S., & Sun, J. (2015). [*Deep Residual Learning for Image Recognition.*](https://arxiv.org/abs/1512.03385) IEEE Conference on Computer Vision and Pattern Recognition (CVPR).
+[^resnet]: He, K., Zhang, X., Ren, S., & Sun, J. (2016). [*Deep Residual Learning for Image Recognition.*](https://arxiv.org/abs/1512.03385) IEEE Conference on Computer Vision and Pattern Recognition (CVPR).
 [^layernorm]: Ba, J. L., Kiros, J. R., & Hinton, G. E. (2016). [*Layer Normalization.*](https://arxiv.org/abs/1607.06450)
 [^xiong]: Xiong, R., Yang, Y., He, D., Zheng, K., Zheng, S., Xing, C., Zhang, H., Lan, Y., Wang, L., & Liu, T.-Y. (2020). [*On Layer Normalization in the Transformer Architecture.*](https://proceedings.mlr.press/v119/xiong20b/xiong20b.pdf) Proceedings of the 37th International Conference on Machine Learning (ICML).
 [^rope]: Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., & Liu, Y. (2021). [*RoFormer: Enhanced Transformer with Rotary Position Embedding.*](https://arxiv.org/abs/2104.09864)
